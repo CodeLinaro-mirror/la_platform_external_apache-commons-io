@@ -14,12 +14,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package org.apache.commons.io;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -27,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -48,6 +52,7 @@ import java.io.Reader;
 import java.io.SequenceInputStream;
 import java.io.StringReader;
 import java.io.Writer;
+import java.lang.reflect.InvocationTargetException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
@@ -63,26 +68,34 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.apache.commons.io.function.IOConsumer;
+import org.apache.commons.io.input.BoundedInputStream;
 import org.apache.commons.io.input.BrokenInputStream;
 import org.apache.commons.io.input.CharSequenceInputStream;
+import org.apache.commons.io.input.ChunkedReader;
 import org.apache.commons.io.input.CircularInputStream;
 import org.apache.commons.io.input.NullInputStream;
 import org.apache.commons.io.input.NullReader;
+import org.apache.commons.io.input.UnsynchronizedByteArrayInputStream;
 import org.apache.commons.io.output.AppendableWriter;
 import org.apache.commons.io.output.BrokenOutputStream;
 import org.apache.commons.io.output.CountingOutputStream;
 import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.io.output.NullWriter;
 import org.apache.commons.io.output.StringBuilderWriter;
+import org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream;
 import org.apache.commons.io.test.TestUtils;
 import org.apache.commons.io.test.ThrowOnCloseReader;
+import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.JavaVersion;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.SystemUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -90,6 +103,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentMatchers;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 /**
  * This is used to test {@link IOUtils} for correctness. The following checks are performed:
@@ -123,6 +142,97 @@ class IOUtilsTest {
     public static void beforeAll() {
         // Not required, just to exercise the method and make sure there are no adverse side-effect when recycling thread locals.
         IO.clear();
+    }
+
+    static Stream<Arguments> invalidRead_InputStream_Offset_ArgumentsProvider() {
+        final InputStream input = new ByteArrayInputStream(new byte[10]);
+        final byte[] b = new byte[10];
+        return Stream.of(
+            // input is null
+            Arguments.of(null, b, 0, 1, NullPointerException.class),
+            // b is null
+            Arguments.of(input, null, 0, 1, NullPointerException.class),
+            // off is negative
+            Arguments.of(input, b, -1, 1, IndexOutOfBoundsException.class),
+            // len is negative
+            Arguments.of(input, b, 0, -1, IndexOutOfBoundsException.class),
+            // off + len is too big
+            Arguments.of(input, b, 1, 10, IndexOutOfBoundsException.class),
+            // off + len is too big
+            Arguments.of(input, b, 10, 1, IndexOutOfBoundsException.class)
+        );
+    }
+
+    static Stream<Arguments> testCheckFromIndexSizeInvalidCases() {
+        return Stream.of(
+                Arguments.of(-1, 0, 42),
+                Arguments.of(0, -1, 42),
+                Arguments.of(0, 0, -1),
+                // off + len > arrayLength
+                Arguments.of(1, 42, 42),
+                Arguments.of(Integer.MAX_VALUE, 1, Integer.MAX_VALUE)
+        );
+    }
+
+    static Stream<Arguments> testCheckFromIndexSizeValidCases() {
+        return Stream.of(
+                // Valid cases
+                Arguments.of(0, 0, 42),
+                Arguments.of(0, 1, 42),
+                Arguments.of(0, 42, 42),
+                Arguments.of(41, 1, 42),
+                Arguments.of(42, 0, 42)
+        );
+    }
+
+    static Stream<Arguments> testCheckFromToIndexInvalidCases() {
+        return Stream.of(
+                Arguments.of(-1, 0, 42),
+                Arguments.of(0, -1, 42),
+                Arguments.of(0, 0, -1),
+                // from > to
+                Arguments.of(1, 0, 42),
+                // to > arrayLength
+                Arguments.of(0, 43, 42),
+                Arguments.of(1, 43, 42)
+        );
+    }
+
+    static Stream<Arguments> testCheckFromToIndexValidCases() {
+        return Stream.of(
+                // Valid cases
+                Arguments.of(0, 0, 42),
+                Arguments.of(0, 1, 42),
+                Arguments.of(0, 42, 42),
+                Arguments.of(41, 42, 42),
+                Arguments.of(42, 42, 42)
+        );
+    }
+
+    private static Stream<Arguments> testToByteArray_InputStream_Size_BufferSize_Succeeds() {
+        final byte[] data = new byte[1024];
+        for (int i = 0; i < 1024; i++) {
+            data[i] = (byte) i;
+        }
+        return Stream.of(
+                // Eager reading
+                Arguments.of(data.clone(), 512, 1024),
+                // Incremental reading
+                Arguments.of(data.clone(), 1024, 512),
+                // No reading
+                Arguments.of(data.clone(), 0, 128));
+    }
+
+    static Stream<Arguments> testToByteArray_InputStream_Size_BufferSize_Throws() {
+        return Stream.of(
+                // Negative size
+                Arguments.of(-1, 128, IllegalArgumentException.class),
+                // Invalid buffer size
+                Arguments.of(0, 0, IllegalArgumentException.class),
+                // Truncation with requested size < chunk size
+                Arguments.of(64, 128, EOFException.class),
+                // Truncation with requested size > chunk size
+                Arguments.of(Integer.MAX_VALUE, 128, EOFException.class));
     }
 
     @TempDir
@@ -315,6 +425,58 @@ class IOUtilsTest {
         assertThrows(NegativeArraySizeException.class, () -> IOUtils.byteArray(-1));
     }
 
+    @ParameterizedTest
+    @MethodSource
+    void testCheckFromIndexSizeInvalidCases(final int off, final int len, final int arrayLength) {
+        final IndexOutOfBoundsException ex = assertThrows(IndexOutOfBoundsException.class, () -> IOUtils.checkFromIndexSize(off, len, arrayLength));
+        assertTrue(ex.getMessage().contains(String.valueOf(off)));
+        assertTrue(ex.getMessage().contains(String.valueOf(len)));
+        assertTrue(ex.getMessage().contains(String.valueOf(arrayLength)));
+        // Optional requirement: compare the exception message for Java 8 and Java 9+
+        if (SystemUtils.isJavaVersionAtLeast(JavaVersion.JAVA_9)) {
+            final IndexOutOfBoundsException jreEx = assertThrows(IndexOutOfBoundsException.class, () -> {
+                try {
+                    Objects.class.getDeclaredMethod("checkFromIndexSize", int.class, int.class, int.class).invoke(null, off, len, arrayLength);
+                } catch (final InvocationTargetException ite) {
+                    throw ite.getTargetException();
+                }
+            });
+            assertEquals(jreEx.getMessage(), ex.getMessage());
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void testCheckFromIndexSizeValidCases(final int off, final int len, final int arrayLength) {
+        assertDoesNotThrow(() -> IOUtils.checkFromIndexSize(off, len, arrayLength));
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void testCheckFromToIndexInvalidCases(final int from, final int to, final int arrayLength) {
+        final IndexOutOfBoundsException ex = assertThrows(IndexOutOfBoundsException.class, () -> IOUtils.checkFromToIndex(from, to, arrayLength));
+        assertTrue(ex.getMessage().contains(String.valueOf(from)));
+        assertTrue(ex.getMessage().contains(String.valueOf(to)));
+        assertTrue(ex.getMessage().contains(String.valueOf(arrayLength)));
+        // Optional requirement: compare the exception message for Java 8 and Java 9+
+        if (SystemUtils.isJavaVersionAtLeast(JavaVersion.JAVA_9)) {
+            final IndexOutOfBoundsException jreEx = assertThrows(IndexOutOfBoundsException.class, () -> {
+                try {
+                    Objects.class.getDeclaredMethod("checkFromToIndex", int.class, int.class, int.class).invoke(null, from, to, arrayLength);
+                } catch (final InvocationTargetException ite) {
+                    throw ite.getTargetException();
+                }
+            });
+            assertEquals(jreEx.getMessage(), ex.getMessage());
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void testCheckFromToIndexValidCases(final int from, final int to, final int arrayLength) {
+        assertDoesNotThrow(() -> IOUtils.checkFromToIndex(from, to, arrayLength));
+    }
+
     @Test
     void testClose() {
         assertDoesNotThrow(() -> IOUtils.close((Closeable) null));
@@ -418,9 +580,11 @@ class IOUtilsTest {
         // RuntimeException subclass
         assertDoesNotThrow(() -> IOUtils.closeQuietly(new BrokenOutputStream(new UnsupportedOperationException()), consumer));
         assertTrue(b.get());
+        // in-line
+        assertDoesNotThrow(() -> IOUtils.closeQuietly(new BrokenOutputStream(new UnsupportedOperationException()), e -> b.set(true)));
+        assertTrue(b.get());
     }
 
-    @SuppressWarnings("squid:S2699") // Suppress "Add at least one assertion to this test case"
     @Test
     void testCloseQuietly_Selector() {
         Selector selector = null;
@@ -430,9 +594,9 @@ class IOUtilsTest {
         } finally {
             IOUtils.closeQuietly(selector);
         }
+        assertFalse(selector.isOpen());
     }
 
-    @SuppressWarnings("squid:S2699") // Suppress "Add at least one assertion to this test case"
     @Test
     void testCloseQuietly_SelectorIOException() {
         final Selector selector = new SelectorAdapter() {
@@ -442,7 +606,8 @@ class IOUtilsTest {
             }
         };
         IOUtils.closeQuietly(selector);
-    }
+        assertFalse(selector.isOpen());
+}
 
     @SuppressWarnings("squid:S2699") // Suppress "Add at least one assertion to this test case"
     @Test
@@ -451,7 +616,6 @@ class IOUtilsTest {
         IOUtils.closeQuietly(selector);
     }
 
-    @SuppressWarnings("squid:S2699") // Suppress "Add at least one assertion to this test case"
     @Test
     void testCloseQuietly_SelectorTwice() {
         Selector selector = null;
@@ -462,12 +626,15 @@ class IOUtilsTest {
             IOUtils.closeQuietly(selector);
             IOUtils.closeQuietly(selector);
         }
+        assertFalse(selector.isOpen());
     }
 
     @Test
-    void testCloseQuietly_ServerSocket() {
+    void testCloseQuietly_ServerSocket() throws IOException {
         assertDoesNotThrow(() -> IOUtils.closeQuietly((ServerSocket) null));
-        assertDoesNotThrow(() -> IOUtils.closeQuietly(new ServerSocket()));
+        final ServerSocket serverSocket = new ServerSocket();
+        IOUtils.closeQuietly(serverSocket);
+        assertTrue(serverSocket.isClosed());
     }
 
     @Test
@@ -485,7 +652,9 @@ class IOUtilsTest {
     @Test
     void testCloseQuietly_Socket() {
         assertDoesNotThrow(() -> IOUtils.closeQuietly((Socket) null));
-        assertDoesNotThrow(() -> IOUtils.closeQuietly(new Socket()));
+        final Socket socket = new Socket();
+        IOUtils.closeQuietly(socket);
+        assertTrue(socket.isClosed());
     }
 
     @Test
@@ -498,6 +667,18 @@ class IOUtilsTest {
                 }
             });
         });
+    }
+
+    @SuppressWarnings("resource")
+    @Test
+    void testCloseQuietlySuppress_CloseableIOExceptionAddSuppressed() {
+        final Throwable e = new Exception("test").fillInStackTrace();
+        assertEquals(0, e.getSuppressed().length);
+        assertSame(e, IOUtils.closeQuietlySuppress(new BrokenInputStream(new EOFException("Suppressed").fillInStackTrace()), e));
+        assertEquals(1, e.getSuppressed().length);
+        final Throwable suppressed0 = e.getSuppressed()[0];
+        assertInstanceOf(EOFException.class, suppressed0);
+        assertEquals("Suppressed", suppressed0.getMessage());
     }
 
     @Test
@@ -530,13 +711,10 @@ class IOUtilsTest {
         final long size = (long) Integer.MAX_VALUE + (long) 1;
         final NullInputStream in = new NullInputStream(size);
         final OutputStream out = NullOutputStream.INSTANCE;
-
         // Test copy() method
         assertEquals(-1, IOUtils.copy(in, out));
-
         // reset the input
         in.init();
-
         // Test consume() method
         assertEquals(size, IOUtils.consume(in), "consume()");
     }
@@ -546,13 +724,10 @@ class IOUtilsTest {
         final long size = (long) Integer.MAX_VALUE + (long) 1;
         final Reader in = new NullReader(size);
         final Writer out = NullWriter.INSTANCE;
-
         // Test copy() method
         assertEquals(-1, IOUtils.copy(in, out));
-
         // reset the input
         in.close();
-
         // Test consume() method
         assertEquals(size, IOUtils.consume(in), "consume()");
     }
@@ -615,9 +790,7 @@ class IOUtilsTest {
 
     @Test
     void testContentEquals_Reader_Reader() throws Exception {
-        {
-            assertTrue(IOUtils.contentEquals((Reader) null, null));
-        }
+        assertTrue(IOUtils.contentEquals((Reader) null, null));
         {
             final StringReader input1 = new StringReader("");
             assertFalse(IOUtils.contentEquals(null, input1));
@@ -635,12 +808,21 @@ class IOUtilsTest {
             assertTrue(IOUtils.contentEquals(input1, input1));
         }
         assertTrue(IOUtils.contentEquals(new StringReader(""), new StringReader("")));
-        assertTrue(
-            IOUtils.contentEquals(new BufferedReader(new StringReader("")), new BufferedReader(new StringReader(""))));
+        assertTrue(IOUtils.contentEquals(new BufferedReader(new StringReader("")), new BufferedReader(new StringReader(""))));
         assertTrue(IOUtils.contentEquals(new StringReader("ABC"), new StringReader("ABC")));
         assertFalse(IOUtils.contentEquals(new StringReader("ABCD"), new StringReader("ABC")));
         assertFalse(IOUtils.contentEquals(new StringReader("ABC"), new StringReader("ABCD")));
         assertFalse(IOUtils.contentEquals(new StringReader("apache"), new StringReader("apacha")));
+    }
+
+    @Test
+    void testContentEquals_Reader_Reader_unevenReads() throws Exception {
+        // sanity test, same chunk size
+        assertFalse(IOUtils.contentEquals(new ChunkedReader(new StringReader("apache"), 1000), new ChunkedReader(new StringReader("apacha"), 1000)));
+        assertTrue(IOUtils.contentEquals(new ChunkedReader(new StringReader("ABC"), 1000), new ChunkedReader(new StringReader("ABC"), 1000)));
+        // test with uneven chunk sizes
+        assertTrue(IOUtils.contentEquals(new ChunkedReader(new StringReader("ABC"), 1), new ChunkedReader(new StringReader("ABC"), 2)));
+        assertFalse(IOUtils.contentEquals(new ChunkedReader(new StringReader("apache"), 1), new ChunkedReader(new StringReader("apacha"), 2)));
     }
 
     @Test
@@ -776,12 +958,9 @@ class IOUtilsTest {
             // Create our byte[]. Rely on testInputStreamToByteArray() to make sure this is valid.
             in = IOUtils.toByteArray(fin);
         }
-
         try (OutputStream fout = Files.newOutputStream(destination.toPath())) {
             CopyUtils.copy(in, fout);
-
             fout.flush();
-
             TestUtils.checkFile(destination, testFile);
             TestUtils.checkWrite(fout);
         }
@@ -796,7 +975,6 @@ class IOUtilsTest {
             // Create our byte[]. Rely on testInputStreamToByteArray() to make sure this is valid.
             in = IOUtils.toByteArray(fin);
         }
-
         try (Writer fout = Files.newBufferedWriter(destination.toPath())) {
             CopyUtils.copy(in, fout);
             fout.flush();
@@ -814,11 +992,9 @@ class IOUtilsTest {
             // Create our String. Rely on testReaderToString() to make sure this is valid.
             str = IOUtils.toString(fin);
         }
-
         try (Writer fout = Files.newBufferedWriter(destination.toPath())) {
             CopyUtils.copy(str, fout);
             fout.flush();
-
             TestUtils.checkFile(destination, testFile);
             TestUtils.checkWrite(fout);
         }
@@ -833,19 +1009,16 @@ class IOUtilsTest {
             // Create streams
             is = new CharArrayReader(carr);
             os = new CharArrayWriter();
-
             // Test our copy method
             // for extra length, it reads till EOF
             assertEquals(200, IOUtils.copyLarge(is, os, 0, 2000));
             final char[] oarr = os.toCharArray();
-
             // check that output length is correct
             assertEquals(200, oarr.length);
             // check that output data corresponds to input data
             assertEquals(1, oarr[1]);
             assertEquals(79, oarr[79]);
             assertEquals((char) -1, oarr[80]);
-
         } finally {
             IOUtils.closeQuietly(is);
             IOUtils.closeQuietly(os);
@@ -860,18 +1033,15 @@ class IOUtilsTest {
             // Create streams
             is = new CharArrayReader(carr);
             os = new CharArrayWriter();
-
             // Test our copy method
             assertEquals(200, IOUtils.copyLarge(is, os, 0, -1));
             final char[] oarr = os.toCharArray();
-
             // check that output length is correct
             assertEquals(200, oarr.length);
             // check that output data corresponds to input data
             assertEquals(1, oarr[1]);
             assertEquals(79, oarr[79]);
             assertEquals((char) -1, oarr[80]);
-
         } finally {
             IOUtils.closeQuietly(is);
             IOUtils.closeQuietly(os);
@@ -886,18 +1056,15 @@ class IOUtilsTest {
             // Create streams
             is = new CharArrayReader(carr);
             os = new CharArrayWriter();
-
             // Test our copy method
             assertEquals(100, IOUtils.copyLarge(is, os, 0, 100));
             final char[] oarr = os.toCharArray();
-
             // check that output length is correct
             assertEquals(100, oarr.length);
             // check that output data corresponds to input data
             assertEquals(1, oarr[1]);
             assertEquals(79, oarr[79]);
             assertEquals((char) -1, oarr[80]);
-
         } finally {
             IOUtils.closeQuietly(is);
             IOUtils.closeQuietly(os);
@@ -912,18 +1079,15 @@ class IOUtilsTest {
             // Create streams
             is = new CharArrayReader(carr);
             os = new CharArrayWriter();
-
             // Test our copy method
             assertEquals(100, IOUtils.copyLarge(is, os, 10, 100));
             final char[] oarr = os.toCharArray();
-
             // check that output length is correct
             assertEquals(100, oarr.length);
             // check that output data corresponds to input data
             assertEquals(11, oarr[1]);
             assertEquals(79, oarr[69]);
             assertEquals((char) -1, oarr[70]);
-
         } finally {
             IOUtils.closeQuietly(is);
             IOUtils.closeQuietly(os);
@@ -939,15 +1103,12 @@ class IOUtilsTest {
 
     @Test
     void testCopyLarge_ExtraLength() throws IOException {
-        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr);
-            ByteArrayOutputStream os = new ByteArrayOutputStream()) {
+        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr); ByteArrayOutputStream os = new ByteArrayOutputStream()) {
             // Create streams
-
             // Test our copy method
             // for extra length, it reads till EOF
             assertEquals(200, IOUtils.copyLarge(is, os, 0, 2000));
             final byte[] oarr = os.toByteArray();
-
             // check that output length is correct
             assertEquals(200, oarr.length);
             // check that output data corresponds to input data
@@ -959,12 +1120,10 @@ class IOUtilsTest {
 
     @Test
     void testCopyLarge_FullLength() throws IOException {
-        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr);
-            ByteArrayOutputStream os = new ByteArrayOutputStream()) {
+        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr); ByteArrayOutputStream os = new ByteArrayOutputStream()) {
             // Test our copy method
             assertEquals(200, IOUtils.copyLarge(is, os, 0, -1));
             final byte[] oarr = os.toByteArray();
-
             // check that output length is correct
             assertEquals(200, oarr.length);
             // check that output data corresponds to input data
@@ -976,12 +1135,10 @@ class IOUtilsTest {
 
     @Test
     void testCopyLarge_NoSkip() throws IOException {
-        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr);
-            ByteArrayOutputStream os = new ByteArrayOutputStream()) {
+        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr); ByteArrayOutputStream os = new ByteArrayOutputStream()) {
             // Test our copy method
             assertEquals(100, IOUtils.copyLarge(is, os, 0, 100));
             final byte[] oarr = os.toByteArray();
-
             // check that output length is correct
             assertEquals(100, oarr.length);
             // check that output data corresponds to input data
@@ -993,12 +1150,10 @@ class IOUtilsTest {
 
     @Test
     void testCopyLarge_Skip() throws IOException {
-        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr);
-            ByteArrayOutputStream os = new ByteArrayOutputStream()) {
+        try (ByteArrayInputStream is = new ByteArrayInputStream(iarr); ByteArrayOutputStream os = new ByteArrayOutputStream()) {
             // Test our copy method
             assertEquals(100, IOUtils.copyLarge(is, os, 10, 100));
             final byte[] oarr = os.toByteArray();
-
             // check that output length is correct
             assertEquals(100, oarr.length);
             // check that output data corresponds to input data
@@ -1025,22 +1180,26 @@ class IOUtilsTest {
             // Create streams
             is = new ByteArrayInputStream(iarr);
             os = new ByteArrayOutputStream();
-
             // Test our copy method
             assertEquals(100, IOUtils.copyLarge(is, os, -10, 100));
             final byte[] oarr = os.toByteArray();
-
             // check that output length is correct
             assertEquals(100, oarr.length);
             // check that output data corresponds to input data
             assertEquals(1, oarr[1]);
             assertEquals(79, oarr[79]);
             assertEquals(-1, oarr[80]);
-
         } finally {
             IOUtils.closeQuietly(is);
             IOUtils.closeQuietly(os);
         }
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidRead_InputStream_Offset_ArgumentsProvider")
+    void testRead_InputStream_Offset_ArgumentsValidation(final InputStream input, final byte[] b, final int off, final int len,
+            final Class<? extends Throwable> expected) {
+        assertThrows(expected, () -> IOUtils.read(input, b, off, len));
     }
 
     @Test
@@ -1054,7 +1213,7 @@ class IOUtilsTest {
             assertEquals(0, buffer.remaining());
             assertEquals(0, input.read(buffer));
             buffer.clear();
-            assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer), "Should have failed with EOFException");
+            assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer));
         } finally {
             IOUtils.closeQuietly(input, fileInputStream);
         }
@@ -1064,11 +1223,8 @@ class IOUtilsTest {
     void testReadFully_InputStream__ReturnByteArray() throws Exception {
         final byte[] bytes = "abcd1234".getBytes(StandardCharsets.UTF_8);
         final ByteArrayInputStream stream = new ByteArrayInputStream(bytes);
-
         final byte[] result = IOUtils.readFully(stream, bytes.length);
-
         IOUtils.closeQuietly(stream);
-
         assertEqualContent(result, bytes);
     }
 
@@ -1078,11 +1234,11 @@ class IOUtilsTest {
         final byte[] buffer = new byte[size];
         final InputStream input = new ByteArrayInputStream(new byte[size]);
 
-        assertThrows(IllegalArgumentException.class, () -> IOUtils.readFully(input, buffer, 0, -1), "Should have failed with IllegalArgumentException");
+        assertThrows(IndexOutOfBoundsException.class, () -> IOUtils.readFully(input, buffer, 0, -1));
 
         IOUtils.readFully(input, buffer, 0, 0);
         IOUtils.readFully(input, buffer, 0, size - 1);
-        assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer, 0, 2), "Should have failed with EOFException");
+        assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer, 0, 2));
         IOUtils.closeQuietly(input);
     }
 
@@ -1093,6 +1249,13 @@ class IOUtilsTest {
         IOUtils.readFully(stream, buffer, 2, 8);
         assertEquals("wxabcd1234", new String(buffer, 0, buffer.length, StandardCharsets.UTF_8));
         IOUtils.closeQuietly(stream);
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidRead_InputStream_Offset_ArgumentsProvider")
+    void testReadFully_InputStream_Offset_ArgumentsValidation(final InputStream input, final byte[] b, final int off, final int len,
+            final Class<? extends Throwable> expected) {
+        assertThrows(expected, () -> IOUtils.read(input, b, off, len));
     }
 
     @Test
@@ -1111,7 +1274,7 @@ class IOUtilsTest {
             assertEquals(0, input.read(buffer));
             IOUtils.readFully(input, buffer);
             buffer.clear();
-            assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer), "Should have failed with EOFxception");
+            assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer));
         } finally {
             IOUtils.closeQuietly(input, fileInputStream);
         }
@@ -1125,8 +1288,8 @@ class IOUtilsTest {
 
         IOUtils.readFully(input, buffer, 0, 0);
         IOUtils.readFully(input, buffer, 0, size - 3);
-        assertThrows(IllegalArgumentException.class, () -> IOUtils.readFully(input, buffer, 0, -1), "Should have failed with IllegalArgumentException");
-        assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer, 0, 5), "Should have failed with EOFException");
+        assertThrows(IndexOutOfBoundsException.class, () -> IOUtils.readFully(input, buffer, 0, -1));
+        assertThrows(EOFException.class, () -> IOUtils.readFully(input, buffer, 0, 5));
         IOUtils.closeQuietly(input);
     }
 
@@ -1241,16 +1404,16 @@ class IOUtilsTest {
 
     @Test
     void testResourceToByteArray_ExistingResourceAtSubPackage() throws Exception {
-        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.dat").length();
-        final byte[] bytes = IOUtils.resourceToByteArray("/org/apache/commons/io/FileUtilsTestDataCR.dat");
+        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.bin").length();
+        final byte[] bytes = IOUtils.resourceToByteArray("/org/apache/commons/io/FileUtilsTestDataCR.bin");
         assertNotNull(bytes);
         assertEquals(fileSize, bytes.length);
     }
 
     @Test
     void testResourceToByteArray_ExistingResourceAtSubPackage_WithClassLoader() throws Exception {
-        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.dat").length();
-        final byte[] bytes = IOUtils.resourceToByteArray("org/apache/commons/io/FileUtilsTestDataCR.dat",
+        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.bin").length();
+        final byte[] bytes = IOUtils.resourceToByteArray("org/apache/commons/io/FileUtilsTestDataCR.bin",
             ClassLoader.getSystemClassLoader());
         assertNotNull(bytes);
         assertEquals(fileSize, bytes.length);
@@ -1288,6 +1451,8 @@ class IOUtilsTest {
         assertEquals(fileSize, content.getBytes().length);
     }
 
+    // Tests from IO-305
+
     @Test
     void testResourceToString_ExistingResourceAtRootPackage_WithClassLoader() throws Exception {
         final long fileSize = TestResources.getFile("test-file-simple-utf8.bin").length();
@@ -1300,20 +1465,18 @@ class IOUtilsTest {
 
     @Test
     void testResourceToString_ExistingResourceAtSubPackage() throws Exception {
-        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.dat").length();
-        final String content = IOUtils.resourceToString("/org/apache/commons/io/FileUtilsTestDataCR.dat",
+        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.bin").length();
+        final String content = IOUtils.resourceToString("/org/apache/commons/io/FileUtilsTestDataCR.bin",
             StandardCharsets.UTF_8);
 
         assertNotNull(content);
         assertEquals(fileSize, content.getBytes().length);
     }
 
-    // Tests from IO-305
-
     @Test
     void testResourceToString_ExistingResourceAtSubPackage_WithClassLoader() throws Exception {
-        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.dat").length();
-        final String content = IOUtils.resourceToString("org/apache/commons/io/FileUtilsTestDataCR.dat",
+        final long fileSize = TestResources.getFile("FileUtilsTestDataCR.bin").length();
+        final String content = IOUtils.resourceToString("org/apache/commons/io/FileUtilsTestDataCR.bin",
             StandardCharsets.UTF_8, ClassLoader.getSystemClassLoader());
 
         assertNotNull(content);
@@ -1332,16 +1495,14 @@ class IOUtilsTest {
             ClassLoader.getSystemClassLoader()));
     }
 
-    @SuppressWarnings("squid:S2699") // Suppress "Add at least one assertion to this test case"
     @Test
     void testResourceToString_NullCharset() throws Exception {
-        IOUtils.resourceToString("/org/apache/commons/io//test-file-utf8.bin", null);
+        assertNotNull(IOUtils.resourceToString("/org/apache/commons/io//test-file-utf8.bin", null));
     }
 
-    @SuppressWarnings("squid:S2699") // Suppress "Add at least one assertion to this test case"
     @Test
     void testResourceToString_NullCharset_WithClassLoader() throws Exception {
-        IOUtils.resourceToString("org/apache/commons/io/test-file-utf8.bin", null, ClassLoader.getSystemClassLoader());
+        assertNotNull(IOUtils.resourceToString("org/apache/commons/io/test-file-utf8.bin", null, ClassLoader.getSystemClassLoader()));
     }
 
     @Test
@@ -1372,18 +1533,18 @@ class IOUtilsTest {
 
     @Test
     void testResourceToURL_ExistingResourceAtSubPackage() throws Exception {
-        final URL url = IOUtils.resourceToURL("/org/apache/commons/io/FileUtilsTestDataCR.dat");
+        final URL url = IOUtils.resourceToURL("/org/apache/commons/io/FileUtilsTestDataCR.bin");
         assertNotNull(url);
-        assertTrue(url.getFile().endsWith("/org/apache/commons/io/FileUtilsTestDataCR.dat"));
+        assertTrue(url.getFile().endsWith("/org/apache/commons/io/FileUtilsTestDataCR.bin"));
     }
 
     @Test
     void testResourceToURL_ExistingResourceAtSubPackage_WithClassLoader() throws Exception {
-        final URL url = IOUtils.resourceToURL("org/apache/commons/io/FileUtilsTestDataCR.dat",
+        final URL url = IOUtils.resourceToURL("org/apache/commons/io/FileUtilsTestDataCR.bin",
             ClassLoader.getSystemClassLoader());
 
         assertNotNull(url);
-        assertTrue(url.getFile().endsWith("/org/apache/commons/io/FileUtilsTestDataCR.dat"));
+        assertTrue(url.getFile().endsWith("/org/apache/commons/io/FileUtilsTestDataCR.bin"));
     }
 
     @Test
@@ -1460,13 +1621,11 @@ class IOUtilsTest {
     @Test
     void testSkipFully_InputStream() throws Exception {
         final int size = 1027;
-
         try (InputStream input = new ByteArrayInputStream(new byte[size])) {
-            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1), "Should have failed with IllegalArgumentException");
-
+            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1));
             IOUtils.skipFully(input, 0);
             IOUtils.skipFully(input, size - 1);
-            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2), "Should have failed with IOException");
+            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2));
         }
     }
 
@@ -1475,11 +1634,10 @@ class IOUtilsTest {
         final int size = 1027;
         final Supplier<byte[]> bas = () -> new byte[size];
         try (InputStream input = new ByteArrayInputStream(new byte[size])) {
-            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1, bas), "Should have failed with IllegalArgumentException");
-
+            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1, bas));
             IOUtils.skipFully(input, 0, bas);
             IOUtils.skipFully(input, size - 1, bas);
-            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2, bas), "Should have failed with IOException");
+            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2, bas));
         }
     }
 
@@ -1489,11 +1647,10 @@ class IOUtilsTest {
         final byte[] ba = new byte[size];
         final Supplier<byte[]> bas = () -> ba;
         try (InputStream input = new ByteArrayInputStream(new byte[size])) {
-            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1, bas), "Should have failed with IllegalArgumentException");
-
+            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1, bas));
             IOUtils.skipFully(input, 0, bas);
             IOUtils.skipFully(input, size - 1, bas);
-            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2, bas), "Should have failed with IOException");
+            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2, bas));
         }
     }
 
@@ -1502,11 +1659,10 @@ class IOUtilsTest {
         final int size = 1027;
         final ThreadLocal<byte[]> tl = ThreadLocal.withInitial(() -> new byte[size]);
         try (InputStream input = new ByteArrayInputStream(new byte[size])) {
-            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1, tl::get), "Should have failed with IllegalArgumentException");
-
+            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1, tl::get));
             IOUtils.skipFully(input, 0, tl::get);
             IOUtils.skipFully(input, size - 1, tl::get);
-            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2, tl::get), "Should have failed with IOException");
+            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 2, tl::get));
         }
     }
 
@@ -1515,10 +1671,10 @@ class IOUtilsTest {
         final FileInputStream fileInputStream = new FileInputStream(testFile);
         final FileChannel fileChannel = fileInputStream.getChannel();
         try {
-            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(fileChannel, -1), "Should have failed with IllegalArgumentException");
+            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(fileChannel, -1));
             IOUtils.skipFully(fileChannel, 0);
             IOUtils.skipFully(fileChannel, FILE_SIZE - 1);
-            assertThrows(IOException.class, () -> IOUtils.skipFully(fileChannel, 2), "Should have failed with IOException");
+            assertThrows(IOException.class, () -> IOUtils.skipFully(fileChannel, 2));
         } finally {
             IOUtils.closeQuietly(fileChannel, fileInputStream);
         }
@@ -1530,8 +1686,8 @@ class IOUtilsTest {
         try (Reader input = new CharArrayReader(new char[size])) {
             IOUtils.skipFully(input, 0);
             IOUtils.skipFully(input, size - 3);
-            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1), "Should have failed with IllegalArgumentException");
-            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 5), "Should have failed with IOException");
+            assertThrows(IllegalArgumentException.class, () -> IOUtils.skipFully(input, -1));
+            assertThrows(IOException.class, () -> IOUtils.skipFully(input, 5));
         }
     }
 
@@ -1543,7 +1699,6 @@ class IOUtilsTest {
             // Create our String. Rely on testReaderToString() to make sure this is valid.
             str = IOUtils.toString(fin);
         }
-
         try (OutputStream fout = Files.newOutputStream(destination.toPath())) {
             CopyUtils.copy(str, fout);
             // Note: this method *does* flush. It is equivalent to:
@@ -1552,7 +1707,6 @@ class IOUtilsTest {
             // _out.flush();
             // out = fout;
             // note: we don't flush here; this IOUtils method does it for us
-
             TestUtils.checkFile(destination, testFile);
             TestUtils.checkWrite(fout);
         }
@@ -1595,6 +1749,22 @@ class IOUtilsTest {
     }
 
     @Test
+    void testToByteArray_InputStream_Empty() throws Exception {
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY, IOUtils.toByteArray(new ByteArrayInputStream(ArrayUtils.EMPTY_BYTE_ARRAY)));
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY,
+                IOUtils.toByteArray(BoundedInputStream.builder().setInputStream(new ByteArrayInputStream(ArrayUtils.EMPTY_BYTE_ARRAY)).get()));
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY,
+                IOUtils.toByteArray(UnsynchronizedByteArrayInputStream.builder().setInputStream(new ByteArrayInputStream(ArrayUtils.EMPTY_BYTE_ARRAY)).get()));
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY,
+                IOUtils.toByteArray(BoundedInputStream.builder().setInputStream(new ByteArrayInputStream(ArrayUtils.EMPTY_BYTE_ARRAY)).setMaxCount(1).get()));
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY, IOUtils.toByteArray(new ByteArrayInputStream(ArrayUtils.EMPTY_BYTE_ARRAY)));
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY,
+                IOUtils.toByteArray(BoundedInputStream.builder().setInputStream(new ByteArrayInputStream(ArrayUtils.EMPTY_BYTE_ARRAY)).get()));
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY,
+                IOUtils.toByteArray(BoundedInputStream.builder().setInputStream(new ByteArrayInputStream(ArrayUtils.EMPTY_BYTE_ARRAY)).setMaxCount(0).get()));
+    }
+
+    @Test
     @Disabled("Disable by default as it uses too much memory and can cause builds to fail.")
     void testToByteArray_InputStream_LongerThanIntegerMaxValue() throws Exception {
         final CircularInputStream cin = new CircularInputStream(IOUtils.byteArray(), Integer.MAX_VALUE + 1L);
@@ -1604,10 +1774,8 @@ class IOUtilsTest {
     @Test
     void testToByteArray_InputStream_NegativeSize() throws Exception {
         try (InputStream fin = Files.newInputStream(testFilePath)) {
-            final IllegalArgumentException exc = assertThrows(IllegalArgumentException.class, () -> IOUtils.toByteArray(fin, -1),
-                    "Should have failed with IllegalArgumentException");
-            assertTrue(exc.getMessage().startsWith("Size must be equal or greater than zero"),
-                    "Exception message does not start with \"Size must be equal or greater than zero\"");
+            final IllegalArgumentException exc = assertThrows(IllegalArgumentException.class, () -> IOUtils.toByteArray(fin, -1));
+            assertTrue(exc.getMessage().startsWith("size < 0"), exc.getMessage());
         }
     }
 
@@ -1622,22 +1790,44 @@ class IOUtilsTest {
         }
     }
 
+    @ParameterizedTest
+    @MethodSource
+    void testToByteArray_InputStream_Size_BufferSize_Succeeds(final byte[] data, final int size, final int bufferSize) throws IOException {
+        final ByteArrayInputStream input = new ByteArrayInputStream(data);
+        final byte[] expected = Arrays.copyOf(data, size);
+        final byte[] actual = IOUtils.toByteArray(input, size, bufferSize);
+        assertArrayEquals(expected, actual);
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void testToByteArray_InputStream_Size_BufferSize_Throws(
+            final int size, final int bufferSize, final Class<? extends Exception> exceptionClass) throws IOException {
+        try (InputStream input = new NullInputStream(0)) {
+            assertThrows(exceptionClass, () -> IOUtils.toByteArray(input, size, bufferSize));
+        }
+    }
+
+    @Test
+    void testToByteArray_InputStream_Size_Truncated() throws Exception {
+        try (InputStream in = new NullInputStream(0)) {
+            assertThrows(EOFException.class, () -> IOUtils.toByteArray(in, 1));
+        }
+    }
+
     @Test
     void testToByteArray_InputStream_SizeIllegal() throws Exception {
         try (InputStream fin = Files.newInputStream(testFilePath)) {
-            final IOException exc = assertThrows(IOException.class, () -> IOUtils.toByteArray(fin, testFile.length() + 1),
-                    "Should have failed with IOException");
-            assertTrue(exc.getMessage().startsWith("Unexpected read size"), "Exception message does not start with \"Unexpected read size\"");
+            final IOException exc = assertThrows(IOException.class, () -> IOUtils.toByteArray(fin, testFile.length() + 1));
+            assertTrue(exc.getMessage().startsWith("Expected read size"), exc.getMessage());
         }
     }
 
     @Test
     void testToByteArray_InputStream_SizeLong() throws Exception {
         try (InputStream fin = Files.newInputStream(testFilePath)) {
-            final IllegalArgumentException exc = assertThrows(IllegalArgumentException.class, () -> IOUtils.toByteArray(fin, (long) Integer.MAX_VALUE + 1),
-                    "Should have failed with IllegalArgumentException");
-            assertTrue(exc.getMessage().startsWith("Size cannot be greater than Integer max value"),
-                    "Exception message does not start with \"Size cannot be greater than Integer max value\"");
+            final IllegalArgumentException exc = assertThrows(IllegalArgumentException.class, () -> IOUtils.toByteArray(fin, (long) Integer.MAX_VALUE + 1));
+            assertTrue(exc.getMessage().startsWith("size > Integer.MAX_VALUE"), exc.getMessage());
         }
     }
 
@@ -1674,9 +1864,25 @@ class IOUtilsTest {
         try (Reader fin = Files.newBufferedReader(testFilePath)) {
             // Create our String. Rely on testReaderToString() to make sure this is valid.
             final String str = IOUtils.toString(fin);
-
             final byte[] out = IOUtils.toByteArray(str);
             assertEqualContent(str.getBytes(), out);
+        }
+    }
+
+    @Test
+    void testToByteArray_ThrowsIOExceptionOnHugeStream() throws IOException {
+        try (MockedStatic<IOUtils> utils = Mockito.mockStatic(IOUtils.class, Mockito.CALLS_REAL_METHODS);
+                UnsynchronizedByteArrayOutputStream mockOutputStream = mock(UnsynchronizedByteArrayOutputStream.class)) {
+            // Prepare the mocks
+            utils.when(() -> IOUtils.copyToOutputStream(ArgumentMatchers.any(InputStream.class), ArgumentMatchers.anyLong(), ArgumentMatchers.anyInt()))
+                    .thenReturn(mockOutputStream);
+            when(mockOutputStream.size()).thenReturn(IOUtils.SOFT_MAX_ARRAY_LENGTH + 1);
+            // Test and check
+            try (InputStream mockInputStream = mock(InputStream.class)) {
+                final IOException exception = assertThrows(IOException.class, () -> IOUtils.toByteArray(mockInputStream));
+                assertTrue(exception.getMessage().contains(String.format("%,d", IOUtils.SOFT_MAX_ARRAY_LENGTH)),
+                        "Exception message does not contain the maximum length");
+            }
         }
     }
 
@@ -1740,7 +1946,7 @@ class IOUtilsTest {
      * Note, this test utilizes on {@link IOUtils#toByteArray(InputStream)} and so relies on
      * {@link #testToByteArray_InputStream()} to ensure this method functions correctly.
      *
-     * @throws Exception on error
+     * @throws Exception on error.
      */
     @Test
     void testToInputStream_CharSequence() throws Exception {
@@ -1761,7 +1967,7 @@ class IOUtilsTest {
      * utilizes on {@link IOUtils#toByteArray(InputStream)} and so relies on
      * {@link #testToByteArray_InputStream()} to ensure this method functions correctly.
      *
-     * @throws Exception on error
+     * @throws Exception on error.
      */
     @Test
     void testToInputStream_String() throws Exception {
@@ -1919,5 +2125,4 @@ class IOUtilsTest {
             }
         }
     }
-
 }

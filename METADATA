@@ -7,18 +7,18 @@ description: "The Apache Commons IO library contains utility classes, stream imp
 third_party {
   license_type: NOTICE
   security {
-    tag: "NVD-CPE2.3:cpe:/a:apache:commons_io:2.20.0"
+    tag: "NVD-CPE2.3:cpe:/a:apache:commons_io:2.22.0"
   }
   last_upgrade_date {
-    year: 2025
+    year: 2026
     month: 7
-    day: 31
+    day: 16
   }
   homepage: "https://commons.apache.org/proper/commons-io/"
   identifier {
     type: "Git"
     value: "https://github.com/apache/commons-io.git"
-    version: "c224bce839494ed651e5eba320b27c73ce8d804e"
-    closest_version: "rel/commons-io-2.20.0"
+    version: "c14acc16f73e44a75b2062b17aacb26c4feda746"
+    closest_version: "rel/commons-io-2.22.0"
   }
 }

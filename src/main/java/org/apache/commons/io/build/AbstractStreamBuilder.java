@@ -24,6 +24,8 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.channels.Channel;
+import java.nio.channels.ReadableByteChannel;
 import java.nio.charset.Charset;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
@@ -34,7 +36,9 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.file.PathUtils;
 
 /**
- * Abstracts building a typed instance of {@code T}.
+ * Abstracts <em>building</em> a typed instance of type {@code T} where {@code T} is unbounded. This class contains various properties like a buffer size,
+ * buffer size checker, a buffer size default, buffer size maximum, Charset, Charset default, default size checker, and open options. A subclass may use all,
+ * some, or none of these properties in building instances of {@code T}.
  *
  * @param <T> the type of instances to build.
  * @param <B> the type of builder subclass.
@@ -119,9 +123,40 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     }
 
     /**
+     * Gets a byte array from the origin.
+     *
+     * @return A byte array.
+     * @throws IllegalStateException         if the {@code origin} is {@code null}.
+     * @throws UnsupportedOperationException if the origin cannot be converted to a byte array.
+     * @throws IOException                   if an I/O error occurs.
+     * @see AbstractOrigin#getByteArray()
+     * @since 2.22.0
+     */
+    public byte[] getByteArray() throws IOException {
+        return checkOrigin().getByteArray();
+    }
+
+    /**
+     * Gets a Channel from the origin with OpenOption[].
+     *
+     * @param channelType The channel type, not null.
+     * @return A channel of the specified type.
+     * @param <C>         The channel type.
+     * @throws IllegalStateException         if the {@code origin} is {@code null}.
+     * @throws UnsupportedOperationException if the origin cannot be converted to a {@link ReadableByteChannel}.
+     * @throws IOException                   if an I/O error occurs.
+     * @see AbstractOrigin#getChannel
+     * @see #getOpenOptions()
+     * @since 2.21.0
+     */
+    public <C extends Channel> C getChannel(final Class<C> channelType) throws IOException {
+        return checkOrigin().getChannel(channelType, getOpenOptions());
+    }
+
+    /**
      * Gets a CharSequence from the origin with a Charset.
      *
-     * @return An input stream
+     * @return An input stream.
      * @throws IllegalStateException         if the {@code origin} is {@code null}.
      * @throws UnsupportedOperationException if the origin cannot be converted to a CharSequence.
      * @throws IOException                   if an I/O error occurs.
@@ -153,7 +188,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     /**
      * Gets a File from the origin.
      *
-     * @return A File
+     * @return A File.
      * @throws IllegalStateException         if the {@code origin} is {@code null}.
      * @throws UnsupportedOperationException if the origin cannot be converted to a {@link File}.
      * @see AbstractOrigin#getPath()
@@ -166,7 +201,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     /**
      * Gets an InputStream from the origin with OpenOption[].
      *
-     * @return An input stream
+     * @return An input stream.
      * @throws IllegalStateException         if the {@code origin} is {@code null}.
      * @throws UnsupportedOperationException if the origin cannot be converted to an {@link InputStream}.
      * @throws IOException                   if an I/O error occurs.
@@ -181,7 +216,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     /**
      * Gets the OpenOption array.
      *
-     * @return the OpenOption array.
+     * @return the OpenOption array, this is not a defensive copy, modify at your own risk.
      */
     public OpenOption[] getOpenOptions() {
         return openOptions;
@@ -190,7 +225,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     /**
      * Gets an OutputStream from the origin with OpenOption[].
      *
-     * @return An OutputStream
+     * @return An OutputStream.
      * @throws IllegalStateException         if the {@code origin} is {@code null}.
      * @throws UnsupportedOperationException if the origin cannot be converted to an {@link OutputStream}.
      * @throws IOException                   if an I/O error occurs.
@@ -205,7 +240,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     /**
      * Gets a Path from the origin.
      *
-     * @return A Path
+     * @return A Path.
      * @throws IllegalStateException         if the {@code origin} is {@code null}.
      * @throws UnsupportedOperationException if the origin cannot be converted to a {@link Path}.
      * @see AbstractOrigin#getPath()
@@ -218,7 +253,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     /**
      * Gets a RandomAccessFile from the origin.
      *
-     * @return A RandomAccessFile
+     * @return A RandomAccessFile.
      * @throws IllegalStateException         if the {@code origin} is {@code null}.
      * @throws UnsupportedOperationException if the origin cannot be converted to a {@link RandomAccessFile}.
      * @throws IOException                   if an I/O error occurs.
@@ -231,7 +266,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     /**
      * Gets a Reader from the origin with a Charset.
      *
-     * @return A Reader
+     * @return A Reader.
      * @throws IllegalStateException         if the {@code origin} is {@code null}.
      * @throws UnsupportedOperationException if the origin cannot be converted to a {@link Reader}.
      * @throws IOException                   if an I/O error occurs.
@@ -264,7 +299,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
      * Subclasses may ignore this setting.
      * </p>
      *
-     * @param bufferSize the buffer size.
+     * @param bufferSize the buffer size, 0 resets to the default from {@link #getBufferSizeDefault()}.
      * @return {@code this} instance.
      */
     public B setBufferSize(final int bufferSize) {
@@ -278,7 +313,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
      * Subclasses may ignore this setting.
      * </p>
      *
-     * @param bufferSize the buffer size, null resets to the default.
+     * @param bufferSize the buffer size, null resets to the default from {@link #getBufferSizeDefault()}.
      * @return {@code this} instance.
      */
     public B setBufferSize(final Integer bufferSize) {
@@ -304,11 +339,11 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
      * Subclasses may ignore this setting.
      * </p>
      *
-     * @param bufferSizeDefault the buffer size, null resets to the default.
+     * @param bufferSizeDefault the buffer size, 0 resets to the default {@link IOUtils#DEFAULT_BUFFER_SIZE}.
      * @return {@code this} instance.
      */
     protected B setBufferSizeDefault(final int bufferSizeDefault) {
-        this.bufferSizeDefault = bufferSizeDefault;
+        this.bufferSizeDefault = checkBufferSize(bufferSizeDefault > 0 ? bufferSizeDefault : IOUtils.DEFAULT_BUFFER_SIZE);
         return asThis();
     }
 
@@ -367,7 +402,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
     }
 
     /**
-     * Sets the OpenOption[].
+     * Sets the OpenOption array.
      * <p>
      * Normally used with InputStream, OutputStream, and Writer.
      * </p>
@@ -375,7 +410,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
      * Subclasses may ignore this setting.
      * </p>
      *
-     * @param openOptions the OpenOption[] name, null resets to the default.
+     * @param openOptions the OpenOption[] name, null resets to the default, a defensive copy is made.
      * @return {@code this} instance.
      * @since 2.13.0
      * @see #setInputStream(InputStream)
@@ -383,7 +418,7 @@ public abstract class AbstractStreamBuilder<T, B extends AbstractStreamBuilder<T
      * @see #setWriter(Writer)
      */
     public B setOpenOptions(final OpenOption... openOptions) {
-        this.openOptions = openOptions != null ? openOptions : DEFAULT_OPEN_OPTIONS;
+        this.openOptions = openOptions != null ? openOptions.clone() : DEFAULT_OPEN_OPTIONS;
         return asThis();
     }
 

@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Objects;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.function.Uncheck;
 
 /**
@@ -43,7 +44,7 @@ public class SequenceReader extends Reader {
     /**
      * Constructs a new instance with readers
      *
-     * @param readers the readers to read
+     * @param readers the readers to read.
      */
     public SequenceReader(final Iterable<? extends Reader> readers) {
         this.readers = Objects.requireNonNull(readers, "readers").iterator();
@@ -53,7 +54,7 @@ public class SequenceReader extends Reader {
     /**
      * Constructs a new instance with readers
      *
-     * @param readers the readers to read
+     * @param readers the readers to read.
      */
     public SequenceReader(final Reader... readers) {
         this(Arrays.asList(readers));
@@ -62,7 +63,7 @@ public class SequenceReader extends Reader {
     /*
      * (non-Javadoc)
      *
-     * @see java.io.Reader#close()
+     * @see Reader#close()
      */
     @Override
     public void close() throws IOException {
@@ -92,7 +93,7 @@ public class SequenceReader extends Reader {
     /*
      * (non-Javadoc)
      *
-     * @see java.io.Reader#read(char[], int, int)
+     * @see Reader#read(char[], int, int)
      */
     @Override
     public int read() throws IOException {
@@ -107,16 +108,11 @@ public class SequenceReader extends Reader {
         return c;
     }
 
-    /*
-     * (non-Javadoc)
-     *
-     * @see java.io.Reader#read()
-     */
     @Override
     public int read(final char[] cbuf, int off, int len) throws IOException {
-        Objects.requireNonNull(cbuf, "cbuf");
-        if (len < 0 || off < 0 || off + len > cbuf.length) {
-            throw new IndexOutOfBoundsException("Array Size=" + cbuf.length + ", offset=" + off + ", length=" + len);
+        IOUtils.checkFromIndexSize(cbuf, off, len);
+        if (len == 0) {
+            return 0;
         }
         int count = 0;
         while (reader != null) {

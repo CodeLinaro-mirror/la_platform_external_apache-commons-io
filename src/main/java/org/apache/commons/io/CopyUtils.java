@@ -29,6 +29,8 @@ import java.io.StringReader;
 import java.io.Writer;
 import java.nio.charset.Charset;
 
+import org.apache.commons.io.IOUtils.ScratchChars;
+
 /**
  * This class provides static utility methods for buffered
  * copying between sources ({@link InputStream}, {@link Reader},
@@ -44,7 +46,7 @@ import java.nio.charset.Charset;
  * released when the associated Stream is garbage-collected. It is not a good
  * idea to rely on this mechanism. For a good overview of the distinction
  * between "memory management" and "resource management", see
- * <a href="http://www.unixreview.com/articles/1998/9804/9804ja/ja.htm">this
+ * <a href="https://www.unixreview.com/articles/1998/9804/9804ja/ja.htm">this
  * UnixReview article</a>.
  * <p>
  * For byte-to-char methods, a {@code copy} variant allows the encoding
@@ -115,9 +117,10 @@ public class CopyUtils {
 
     /**
      * Copies bytes from a {@code byte[]} to an {@link OutputStream}.
-     * @param input the byte array to read from
-     * @param output the {@link OutputStream} to write to
-     * @throws IOException In case of an I/O problem
+     *
+     * @param input the byte array to read from.
+     * @param output the {@link OutputStream} to write to.
+     * @throws IOException In case of an I/O problem.
      */
     public static void copy(final byte[] input, final OutputStream output) throws IOException {
         output.write(input);
@@ -128,10 +131,10 @@ public class CopyUtils {
      * {@link Writer}.
      * The platform's default encoding is used for the byte-to-char conversion.
      *
-     * @param input the byte array to read from
-     * @param output the {@link Writer} to write to
-     * @throws IOException In case of an I/O problem
-     * @deprecated Use {@link #copy(byte[], Writer, String)} instead
+     * @param input the byte array to read from.
+     * @param output the {@link Writer} to write to.
+     * @throws IOException In case of an I/O problem.
+     * @deprecated Use {@link #copy(byte[], Writer, String)} instead.
      */
     @Deprecated
     public static void copy(final byte[] input, final Writer output) throws IOException {
@@ -143,12 +146,12 @@ public class CopyUtils {
      * Copies and convert bytes from a {@code byte[]} to chars on a
      * {@link Writer}, using the specified encoding.
      *
-     * @param input the byte array to read from
-     * @param output the {@link Writer} to write to
+     * @param input the byte array to read from.
+     * @param output the {@link Writer} to write to.
      * @param encoding The name of a supported character encoding. See the
-     * <a href="http://www.iana.org/assignments/character-sets">IANA
+     * <a href="https://www.iana.org/assignments/character-sets">IANA
      * Charset Registry</a> for a list of valid encoding types.
-     * @throws IOException In case of an I/O problem
+     * @throws IOException In case of an I/O problem.
      */
     public static void copy(final byte[] input, final Writer output, final String encoding) throws IOException {
         final ByteArrayInputStream inputStream = new ByteArrayInputStream(input);
@@ -159,10 +162,10 @@ public class CopyUtils {
      * Copies bytes from an {@link InputStream} to an
      * {@link OutputStream}.
      *
-     * @param input the {@link InputStream} to read from
-     * @param output the {@link OutputStream} to write to
-     * @return the number of bytes copied
-     * @throws IOException In case of an I/O problem
+     * @param input the {@link InputStream} to read from.
+     * @param output the {@link OutputStream} to write to.
+     * @return the number of bytes copied.
+     * @throws IOException In case of an I/O problem.
      */
     public static int copy(final InputStream input, final OutputStream output) throws IOException {
         final byte[] buffer = IOUtils.byteArray();
@@ -179,13 +182,13 @@ public class CopyUtils {
      * Copies and convert bytes from an {@link InputStream} to chars on a
      * {@link Writer}.
      * <p>
-     * This method uses the virtual machine's {@link Charset#defaultCharset() default charset} for byte-to-char conversion.
+     * This method uses the virtual machine's {@linkplain Charset#defaultCharset() default charset} for byte-to-char conversion.
      * </p>
      *
-     * @param input the {@link InputStream} to read from
-     * @param output the {@link Writer} to write to
-     * @throws IOException In case of an I/O problem
-     * @deprecated Use {@link #copy(InputStream, Writer, String)} instead
+     * @param input the {@link InputStream} to read from.
+     * @param output the {@link Writer} to write to.
+     * @throws IOException In case of an I/O problem.
+     * @deprecated Use {@link #copy(InputStream, Writer, String)} instead.
      */
     @Deprecated
     public static void copy(
@@ -201,12 +204,12 @@ public class CopyUtils {
      * Copies and convert bytes from an {@link InputStream} to chars on a
      * {@link Writer}, using the specified encoding.
      *
-     * @param input the {@link InputStream} to read from
-     * @param output the {@link Writer} to write to
+     * @param input the {@link InputStream} to read from.
+     * @param output the {@link Writer} to write to.
      * @param encoding The name of a supported character encoding. See the
-     * <a href="http://www.iana.org/assignments/character-sets">IANA
+     * <a href="https://www.iana.org/assignments/character-sets">IANA
      * Charset Registry</a> for a list of valid encoding types.
-     * @throws IOException In case of an I/O problem
+     * @throws IOException In case of an I/O problem.
      */
     public static void copy(
             final InputStream input,
@@ -221,13 +224,13 @@ public class CopyUtils {
      * Serialize chars from a {@link Reader} to bytes on an
      * {@link OutputStream}, and flush the {@link OutputStream}.
      * <p>
-     * This method uses the virtual machine's {@link Charset#defaultCharset() default charset} for byte-to-char conversion.
+     * This method uses the virtual machine's {@linkplain Charset#defaultCharset() default charset} for byte-to-char conversion.
      * </p>
      *
-     * @param input the {@link Reader} to read from
-     * @param output the {@link OutputStream} to write to
-     * @throws IOException In case of an I/O problem
-     * @deprecated Use {@link #copy(Reader, OutputStream, String)} instead
+     * @param input the {@link Reader} to read from.
+     * @param output the {@link OutputStream} to write to.
+     * @throws IOException In case of an I/O problem.
+     * @deprecated Use {@link #copy(Reader, OutputStream, String)} instead.
      */
     @Deprecated
     public static void copy(
@@ -246,12 +249,12 @@ public class CopyUtils {
      * Serialize chars from a {@link Reader} to bytes on an
      * {@link OutputStream}, and flush the {@link OutputStream}.
      *
-     * @param input the {@link Reader} to read from
-     * @param output the {@link OutputStream} to write to
+     * @param input the {@link Reader} to read from.
+     * @param output the {@link OutputStream} to write to.
      * @param encoding The name of a supported character encoding. See the
-     * <a href="http://www.iana.org/assignments/character-sets">IANA
+     * <a href="https://www.iana.org/assignments/character-sets">IANA
      * Charset Registry</a> for a list of valid encoding types.
-     * @throws IOException In case of an I/O problem
+     * @throws IOException In case of an I/O problem.
      * @since 2.5
      */
     public static void copy(
@@ -269,23 +272,25 @@ public class CopyUtils {
     /**
      * Copies chars from a {@link Reader} to a {@link Writer}.
      *
-     * @param input the {@link Reader} to read from
-     * @param output the {@link Writer} to write to
-     * @return the number of characters copied
-     * @throws IOException In case of an I/O problem
+     * @param input the {@link Reader} to read from.
+     * @param output the {@link Writer} to write to.
+     * @return the number of characters copied.
+     * @throws IOException In case of an I/O problem.
      */
     public static int copy(
             final Reader input,
             final Writer output)
                 throws IOException {
-        final char[] buffer = IOUtils.getScratchCharArray();
-        int count = 0;
-        int n;
-        while (EOF != (n = input.read(buffer))) {
-            output.write(buffer, 0, n);
-            count += n;
+        try (ScratchChars scratch = IOUtils.ScratchChars.get()) {
+            final char[] buffer = scratch.array();
+            int count = 0;
+            int n;
+            while (EOF != (n = input.read(buffer))) {
+                output.write(buffer, 0, n);
+                count += n;
+            }
+            return count;
         }
-        return count;
     }
 
     /**
@@ -293,13 +298,13 @@ public class CopyUtils {
      * {@link OutputStream}, and
      * flush the {@link OutputStream}.
      * <p>
-     * This method uses the virtual machine's {@link Charset#defaultCharset() default charset} for byte-to-char conversion.
+     * This method uses the virtual machine's {@linkplain Charset#defaultCharset() default charset} for byte-to-char conversion.
      * </p>
      *
-     * @param input the {@link String} to read from
-     * @param output the {@link OutputStream} to write to
-     * @throws IOException In case of an I/O problem
-     * @deprecated Use {@link #copy(String, OutputStream, String)} instead
+     * @param input the {@link String} to read from.
+     * @param output the {@link OutputStream} to write to.
+     * @throws IOException In case of an I/O problem.
+     * @deprecated Use {@link #copy(String, OutputStream, String)} instead.
      */
     @Deprecated
     public static void copy(
@@ -320,12 +325,12 @@ public class CopyUtils {
      * {@link OutputStream}, and
      * flush the {@link OutputStream}.
      *
-     * @param input the {@link String} to read from
-     * @param output the {@link OutputStream} to write to
+     * @param input the {@link String} to read from.
+     * @param output the {@link OutputStream} to write to.
      * @param encoding The name of a supported character encoding. See the
-     * <a href="http://www.iana.org/assignments/character-sets">IANA
+     * <a href="https://www.iana.org/assignments/character-sets">IANA
      * Charset Registry</a> for a list of valid encoding types.
-     * @throws IOException In case of an I/O problem
+     * @throws IOException In case of an I/O problem.
      * @since 2.5
      */
     public static void copy(
@@ -344,9 +349,9 @@ public class CopyUtils {
     /**
      * Copies chars from a {@link String} to a {@link Writer}.
      *
-     * @param input the {@link String} to read from
-     * @param output the {@link Writer} to write to
-     * @throws IOException In case of an I/O problem
+     * @param input the {@link String} to read from.
+     * @param output the {@link Writer} to write to.
+     * @throws IOException In case of an I/O problem.
      */
     public static void copy(final String input, final Writer output)
                 throws IOException {

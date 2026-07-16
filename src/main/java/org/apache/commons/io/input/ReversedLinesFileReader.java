@@ -25,7 +25,6 @@ import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
@@ -93,6 +92,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
         public Builder() {
             setBufferSizeDefault(DEFAULT_BLOCK_SIZE);
             setBufferSize(DEFAULT_BLOCK_SIZE);
+            setOpenOptions(StandardOpenOption.READ);
         }
 
         /**
@@ -137,10 +137,10 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
         /**
          * Constructs a new instance.
          *
-         * @param partNumber             the part number
-         * @param length                 its length
-         * @param leftOverOfLastFilePart remainder
-         * @throws IOException if there is a problem reading the file
+         * @param partNumber             the part number.
+         * @param length                 its length.
+         * @param leftOverOfLastFilePart remainder.
+         * @throws IOException if there is a problem reading the file.
          */
         private FilePart(final long partNumber, final int length, final byte[] leftOverOfLastFilePart) throws IOException {
             this.partNumber = partNumber;
@@ -181,9 +181,9 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
         /**
          * Finds the new-line sequence and return its length.
          *
-         * @param data buffer to scan
-         * @param i    start offset in buffer
-         * @return length of newline sequence or 0 if none found
+         * @param data buffer to scan.
+         * @param i    start offset in buffer.
+         * @return length of newline sequence or 0 if none found.
          */
         private int getNewLineMatchByteCount(final byte[] data, final int i) {
             for (final byte[] newLineSequence : newLineSequences) {
@@ -202,7 +202,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
         /**
          * Reads a line.
          *
-         * @return the line or null
+         * @return the line or null.
          */
         private String readLine() { //NOPMD Bug in PMD
 
@@ -212,6 +212,13 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
             final boolean isLastFilePart = partNumber == 1;
 
             int i = currentLastBytePos;
+
+            if (i == -1 && isLastFilePart && leftOver != null) {
+                line = new String(leftOver, charset);
+                leftOver = null;
+                return line;
+            }
+
             while (i > -1) {
 
                 if (!isLastFilePart && i < avoidNewlineSplitBufferSize) {
@@ -234,6 +241,10 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
                     line = new String(lineData, charset);
 
                     currentLastBytePos = i - newLineMatchByteCount;
+
+                    if (isLastFilePart && currentLastBytePos == -1 && i == 0) {
+                        leftOver = new byte[0];
+                    }
                     break; // found line
                 }
 
@@ -242,14 +253,22 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
 
                 // end of file part handling
                 if (i < 0) {
-                    createLeftOver();
+                    if (isLastFilePart) {
+                        final int lineLengthBytes = currentLastBytePos + 1;
+                        if (lineLengthBytes > 0) {
+                            final byte[] lineData = Arrays.copyOf(data, lineLengthBytes);
+                            line = new String(lineData, charset);
+                        }
+                        currentLastBytePos = -1;
+                    } else {
+                        createLeftOver();
+                    }
                     break; // end of file part
                 }
             }
 
-            // last file part handling
-            if (isLastFilePart && leftOver != null) {
-                // there will be partNumber line break anymore, this is the first line of the file
+            // there will be partNumber line break anymore, this is the first line of the file
+            if (line == null && isLastFilePart && leftOver != null) {
                 line = new String(leftOver, charset);
                 leftOver = null;
             }
@@ -260,8 +279,8 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
         /**
          * Handles block rollover
          *
-         * @return the new FilePart or null
-         * @throws IOException if there was a problem reading the file
+         * @return the new FilePart or null.
+         * @throws IOException if there was a problem reading the file.
          */
         private FilePart rollOver() throws IOException {
 
@@ -311,42 +330,42 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
         this.blockSize = builder.getBufferSize();
         this.charset = Charsets.toCharset(builder.getCharset());
         // check & prepare encoding
-        final CharsetEncoder charsetEncoder = this.charset.newEncoder();
+        final CharsetEncoder charsetEncoder = charset.newEncoder();
         final float maxBytesPerChar = charsetEncoder.maxBytesPerChar();
-        if (maxBytesPerChar == 1f || this.charset == StandardCharsets.UTF_8) {
+        if (maxBytesPerChar == 1f || charset == StandardCharsets.UTF_8) {
             // all one byte encodings are partNumber problem
             byteDecrement = 1;
-        } else if (this.charset == Charset.forName("Shift_JIS") || // Same as for UTF-8
+        } else if (charset == Charset.forName("Shift_JIS") || // Same as for UTF-8
                 // http://www.herongyang.com/Unicode/JIS-Shift-JIS-Encoding.html
-                this.charset == Charset.forName("windows-31j") || // Windows code page 932 (Japanese)
-                this.charset == Charset.forName("x-windows-949") || // Windows code page 949 (Korean)
-                this.charset == Charset.forName("gbk") || // Windows code page 936 (Simplified Chinese)
-                this.charset == Charset.forName("x-windows-950")) { // Windows code page 950 (Traditional Chinese)
+                charset == Charset.forName("windows-31j") || // Windows code page 932 (Japanese)
+                charset == Charset.forName("x-windows-949") || // Windows code page 949 (Korean)
+                charset == Charset.forName("gbk") || // Windows code page 936 (Simplified Chinese)
+                charset == Charset.forName("x-windows-950")) { // Windows code page 950 (Traditional Chinese)
             byteDecrement = 1;
-        } else if (this.charset == StandardCharsets.UTF_16BE || this.charset == StandardCharsets.UTF_16LE) {
+        } else if (charset == StandardCharsets.UTF_16BE || charset == StandardCharsets.UTF_16LE) {
             // UTF-16 new line sequences are not allowed as second tuple of four byte
             // sequences,
             // however byte order has to be specified
             byteDecrement = 2;
-        } else if (this.charset == StandardCharsets.UTF_16) {
+        } else if (charset == StandardCharsets.UTF_16) {
             throw new UnsupportedEncodingException("For UTF-16, you need to specify the byte order (use UTF-16BE or UTF-16LE)");
         } else {
             throw new UnsupportedEncodingException("Encoding " + charset + " is not supported yet (feel free to submit a patch)");
         }
         // NOTE: The new line sequences are matched in the order given, so it is
         // important that \r\n is BEFORE \n
-        this.newLineSequences = new byte[][] { StandardLineSeparator.CRLF.getBytes(this.charset), StandardLineSeparator.LF.getBytes(this.charset),
-                StandardLineSeparator.CR.getBytes(this.charset) };
+        this.newLineSequences = new byte[][] { StandardLineSeparator.CRLF.getBytes(charset), StandardLineSeparator.LF.getBytes(charset),
+                StandardLineSeparator.CR.getBytes(charset) };
         this.avoidNewlineSplitBufferSize = newLineSequences[0].length;
         // Open file
-        this.channel = Files.newByteChannel(builder.getPath(), StandardOpenOption.READ);
+        this.channel = builder.getChannel(SeekableByteChannel.class);
         this.totalByteLength = channel.size();
-        int lastBlockLength = (int) (this.totalByteLength % blockSize);
+        int lastBlockLength = (int) (totalByteLength % blockSize);
         if (lastBlockLength > 0) {
-            this.totalBlockCount = this.totalByteLength / blockSize + 1;
+            this.totalBlockCount = totalByteLength / blockSize + 1;
         } else {
-            this.totalBlockCount = this.totalByteLength / blockSize;
-            if (this.totalByteLength > 0) {
+            this.totalBlockCount = totalByteLength / blockSize;
+            if (totalByteLength > 0) {
                 lastBlockLength = blockSize;
             }
         }
@@ -354,9 +373,9 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
     }
 
     /**
-     * Constructs a ReversedLinesFileReader with default block size of 4KB and the virtual machine's {@link Charset#defaultCharset() default charset}.
+     * Constructs a ReversedLinesFileReader with default block size of 4KB and the virtual machine's {@linkplain Charset#defaultCharset() default charset}.
      *
-     * @param file the file to be read
+     * @param file the file to be read.
      * @throws IOException if an I/O error occurs.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
      */
@@ -369,7 +388,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
      * Constructs a ReversedLinesFileReader with default block size of 4KB and the
      * specified encoding.
      *
-     * @param file    the file to be read
+     * @param file    the file to be read.
      * @param charset the charset to use, null uses the default Charset.
      * @throws IOException if an I/O error occurs.
      * @since 2.5
@@ -383,7 +402,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
     /**
      * Constructs a ReversedLinesFileReader with the given block size and encoding.
      *
-     * @param file      the file to be read
+     * @param file      the file to be read.
      * @param blockSize size of the internal buffer (for ideal performance this
      *                  should match with the block size of the underlying file
      *                  system).
@@ -400,13 +419,13 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
     /**
      * Constructs a ReversedLinesFileReader with the given block size and encoding.
      *
-     * @param file      the file to be read
+     * @param file      the file to be read.
      * @param blockSize size of the internal buffer (for ideal performance this
      *                  should match with the block size of the underlying file
      *                  system).
      * @param charsetName  the encoding of the file, null uses the default Charset.
-     * @throws IOException                                  if an I/O error occurs
-     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported
+     * @throws IOException                                  if an I/O error occurs.
+     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
      */
     @Deprecated
@@ -418,7 +437,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
      * Constructs a ReversedLinesFileReader with default block size of 4KB and the
      * specified encoding.
      *
-     * @param file    the file to be read
+     * @param file    the file to be read.
      * @param charset the charset to use, null uses the default Charset.
      * @throws IOException if an I/O error occurs.
      * @since 2.7
@@ -432,7 +451,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
     /**
      * Constructs a ReversedLinesFileReader with the given block size and encoding.
      *
-     * @param file      the file to be read
+     * @param file      the file to be read.
      * @param blockSize size of the internal buffer (for ideal performance this
      *                  should match with the block size of the underlying file
      *                  system).
@@ -449,13 +468,13 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
     /**
      * Constructs a ReversedLinesFileReader with the given block size and encoding.
      *
-     * @param file        the file to be read
+     * @param file        the file to be read.
      * @param blockSize   size of the internal buffer (for ideal performance this
      *                    should match with the block size of the underlying file
      *                    system).
      * @param charsetName the encoding of the file, null uses the default Charset.
-     * @throws IOException                                  if an I/O error occurs
-     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported
+     * @throws IOException                                  if an I/O error occurs.
+     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported.
      * @since 2.7
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
      */
@@ -509,7 +528,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
     /**
      * Returns the lines of the file from bottom to top.
      *
-     * @return the next line or null if the start of the file is reached
+     * @return the next line or null if the start of the file is reached.
      * @throws IOException if an I/O error occurs.
      */
     public String readLine() throws IOException {
@@ -541,7 +560,7 @@ public class ReversedLinesFileReader implements Closeable, IOIterable<String> {
      * </p>
      *
      * @param lineCount How many lines to read.
-     * @return A new list
+     * @return A new list.
      * @throws IOException if an I/O error occurs.
      * @since 2.8.0
      */

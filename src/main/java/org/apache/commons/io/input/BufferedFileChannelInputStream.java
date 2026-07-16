@@ -115,7 +115,7 @@ public final class BufferedFileChannelInputStream extends InputStream {
          * </p>
          *
          * @param fileChannel the file channel.
-         * @return this instance.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder setFileChannel(final FileChannel fileChannel) {
@@ -150,7 +150,7 @@ public final class BufferedFileChannelInputStream extends InputStream {
      * Constructs a new instance for the given File.
      *
      * @param file The file to stream.
-     * @throws IOException If an I/O error occurs
+     * @throws IOException If an I/O error occurs.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
      */
     @Deprecated
@@ -163,7 +163,7 @@ public final class BufferedFileChannelInputStream extends InputStream {
      *
      * @param file       The file to stream.
      * @param bufferSize buffer size.
-     * @throws IOException If an I/O error occurs
+     * @throws IOException If an I/O error occurs.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
      */
     @Deprecated
@@ -175,7 +175,7 @@ public final class BufferedFileChannelInputStream extends InputStream {
      * Constructs a new instance for the given Path.
      *
      * @param path The path to stream.
-     * @throws IOException If an I/O error occurs
+     * @throws IOException If an I/O error occurs.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
      */
     @Deprecated
@@ -188,7 +188,7 @@ public final class BufferedFileChannelInputStream extends InputStream {
      *
      * @param path       The path to stream.
      * @param bufferSize buffer size.
-     * @throws IOException If an I/O error occurs
+     * @throws IOException If an I/O error occurs.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
      */
     @Deprecated
@@ -198,10 +198,7 @@ public final class BufferedFileChannelInputStream extends InputStream {
 
     @Override
     public synchronized int available() throws IOException {
-        if (!fileChannel.isOpen()) {
-            return 0;
-        }
-        if (!refill()) {
+        if (!fileChannel.isOpen() || !refill()) {
             return 0;
         }
         return byteBuffer.remaining();
@@ -254,8 +251,9 @@ public final class BufferedFileChannelInputStream extends InputStream {
 
     @Override
     public synchronized int read(final byte[] b, final int offset, int len) throws IOException {
-        if (offset < 0 || len < 0 || offset + len < 0 || offset + len > b.length) {
-            throw new IndexOutOfBoundsException();
+        IOUtils.checkFromIndexSize(b, offset, len);
+        if (len == 0) {
+            return 0;
         }
         if (!refill()) {
             return EOF;
@@ -268,7 +266,7 @@ public final class BufferedFileChannelInputStream extends InputStream {
     /**
      * Checks whether data is left to be read from the input stream.
      *
-     * @return true if data is left, false otherwise
+     * @return true if data is left, false otherwise.
      * @throws IOException if an I/O error occurs.
      */
     private boolean refill() throws IOException {

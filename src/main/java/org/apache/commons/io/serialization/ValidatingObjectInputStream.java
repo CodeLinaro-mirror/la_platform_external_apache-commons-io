@@ -26,6 +26,7 @@ import java.io.ObjectStreamClass;
 import java.util.regex.Pattern;
 
 import org.apache.commons.io.build.AbstractStreamBuilder;
+import org.apache.commons.io.input.BoundedInputStream;
 
 /**
  * An {@link ObjectInputStream} that's restricted to deserialize a limited set of classes.
@@ -33,7 +34,7 @@ import org.apache.commons.io.build.AbstractStreamBuilder;
  * <p>
  * Various accept/reject methods allow for specifying which classes can be deserialized.
  * </p>
- * <h2>Reading safely</h2>
+ * <h2>Deserlizing safely</h2>
  * <p>
  * Here is the only way to safely read a HashMap of String keys and Integer values:
  * </p>
@@ -50,7 +51,7 @@ import org.apache.commons.io.build.AbstractStreamBuilder;
  *     oos.flush();
  *     byteArray = baos.toByteArray();
  * }
- * // Reading
+ * // Deserializing
  * try (ByteArrayInputStream bais = new ByteArrayInputStream(byteArray);
  *         ValidatingObjectInputStream vois = ValidatingObjectInputStream.builder()
  *             .accept(HashMap.class, Number.class, Integer.class)
@@ -74,9 +75,47 @@ import org.apache.commons.io.build.AbstractStreamBuilder;
  * }
  * }</pre>
  * <p>
- * Design inspired by a <a href="http://www.ibm.com/developerworks/library/se-lookahead/">IBM DeveloperWorks Article</a>.
+ * This design was inspired by a <a href="https://www.ibm.com/developerworks/library/se-lookahead/">IBM DeveloperWorks Article</a>.
  * </p>
- *
+ * <h2>Deserlizing with a size boundary</h2>
+ * <p>
+ * You can further guard your application againt untrusted input by limiting how much data to process using a {@link BoundedInputStream}.
+ * For example:
+ * </p>
+ * <pre>{@code
+ * // Deserializing with a size limit successfully
+ * try (ByteArrayInputStream bais = new ByteArrayInputStream(byteArray);
+ *         ValidatingObjectInputStream vois = ValidatingObjectInputStream.builder()
+ *             .accept(HashMap.class, Number.class, Integer.class)
+ *             .setInputStream(BoundedInputStream.builder()
+ *                 .setMaxCount(10_000)
+ *                 .setOnMaxCount((max, count) -> {
+ *                     throw new IllegalArgumentException("Input exceeds limit.");
+ *                 })
+ *                 .setInputStream(bais)
+ *                 .get())
+ *             .get()) {
+ *     // String.class is automatically accepted
+ *     final HashMap<String, Integer> map2 = (HashMap<String, Integer>) vois.readObject();
+ *     assertEquals(map1, map2);
+ * }
+ * // Deserializing with a size limit reaching the limit
+ * try (ByteArrayInputStream bais = new ByteArrayInputStream(byteArray);
+ *         ValidatingObjectInputStream vois = ValidatingObjectInputStream.builder()
+ *             .accept(HashMap.class, Number.class, Integer.class)
+ *             .setInputStream(BoundedInputStream.builder()
+ *                 .setMaxCount(10)
+ *                 .setOnMaxCount((max, count) -> {
+ *                     throw new IllegalArgumentException("Input exceeds limit.");
+ *                 })
+ *                 .setInputStream(bais)
+ *                 .get())
+ *             .get()) {
+ *     // String.class is automatically accepted
+ *     final IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> vois.readObject());
+ *     assertEquals("Input exceeds limit.", e.getMessage());
+ * }
+ * }</pre>
  * @since 2.5
  */
 public class ValidatingObjectInputStream extends ObjectInputStream {
@@ -119,8 +158,8 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
         /**
          * Accepts the specified classes for deserialization, unless they are otherwise rejected.
          *
-         * @param classes Classes to accept
-         * @return this object
+         * @param classes Classes to accept.
+         * @return this object.
          * @since 2.18.0
          */
         public Builder accept(final Class<?>... classes) {
@@ -132,7 +171,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
          * Accepts class names where the supplied ClassNameMatcher matches for deserialization, unless they are otherwise rejected.
          *
          * @param matcher a class name matcher to <em>accept</em> objects.
-         * @return this instance.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder accept(final ClassNameMatcher matcher) {
@@ -144,7 +183,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
          * Accepts class names that match the supplied pattern for deserialization, unless they are otherwise rejected.
          *
          * @param pattern a Pattern for compiled regular expression.
-         * @return this instance.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder accept(final Pattern pattern) {
@@ -157,7 +196,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
          *
          * @param patterns Wildcard file name patterns as defined by {@link org.apache.commons.io.FilenameUtils#wildcardMatch(String, String)
          *                 FilenameUtils.wildcardMatch}
-         * @return this instance.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder accept(final String... patterns) {
@@ -204,8 +243,8 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
         /**
          * Rejects the specified classes for deserialization, even if they are otherwise accepted.
          *
-         * @param classes Classes to reject
-         * @return this instance.
+         * @param classes Classes to reject.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder reject(final Class<?>... classes) {
@@ -216,8 +255,8 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
         /**
          * Rejects class names where the supplied ClassNameMatcher matches for deserialization, even if they are otherwise accepted.
          *
-         * @param matcher the matcher to use
-         * @return this instance.
+         * @param matcher the matcher to use.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder reject(final ClassNameMatcher matcher) {
@@ -228,8 +267,8 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
         /**
          * Rejects class names that match the supplied pattern for deserialization, even if they are otherwise accepted.
          *
-         * @param pattern standard Java regexp
-         * @return this instance.
+         * @param pattern standard Java regexp.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder reject(final Pattern pattern) {
@@ -242,7 +281,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
          *
          * @param patterns Wildcard file name patterns as defined by {@link org.apache.commons.io.FilenameUtils#wildcardMatch(String, String)
          *                 FilenameUtils.wildcardMatch}
-         * @return this instance.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder reject(final String... patterns) {
@@ -254,7 +293,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
          * Sets the predicate, null resets to an empty new ObjectStreamClassPredicate.
          *
          * @param predicate the predicate.
-         * @return this instance.
+         * @return {@code this} instance.
          * @since 2.18.0
          */
         public Builder setPredicate(final ObjectStreamClassPredicate predicate) {
@@ -285,8 +324,8 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      * Constructs an instance to deserialize the specified input stream. At least one accept method needs to be called to specify which classes can be
      * deserialized, as by default no classes are accepted.
      *
-     * @param input an input stream
-     * @throws IOException if an I/O error occurs while reading stream header
+     * @param input an input stream.
+     * @throws IOException if an I/O error occurs while reading stream header.
      * @deprecated Use {@link #builder()}.
      */
     @Deprecated
@@ -313,8 +352,8 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      * The reject list takes precedence over the accept list.
      * </p>
      *
-     * @param classes Classes to accept
-     * @return this instance.
+     * @param classes Classes to accept.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream accept(final Class<?>... classes) {
         predicate.accept(classes);
@@ -328,7 +367,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      * </p>
      *
      * @param matcher a class name matcher to <em>accept</em> objects.
-     * @return this instance.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream accept(final ClassNameMatcher matcher) {
         predicate.accept(matcher);
@@ -342,7 +381,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      * </p>
      *
      * @param pattern a Pattern for compiled regular expression.
-     * @return this instance.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream accept(final Pattern pattern) {
         predicate.accept(pattern);
@@ -357,7 +396,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      *
      * @param patterns Wildcard file name patterns as defined by {@link org.apache.commons.io.FilenameUtils#wildcardMatch(String, String)
      *                 FilenameUtils.wildcardMatch}.
-     * @return this instance.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream accept(final String... patterns) {
         predicate.accept(patterns);
@@ -412,7 +451,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      * </p>
      *
      * @param classes Classes to reject.
-     * @return this instance.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream reject(final Class<?>... classes) {
         predicate.reject(classes);
@@ -426,7 +465,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      * </p>
      *
      * @param matcher a class name matcher to <em>reject</em> objects.
-     * @return this instance.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream reject(final ClassNameMatcher matcher) {
         predicate.reject(matcher);
@@ -440,7 +479,7 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      * </p>
      *
      * @param pattern a Pattern for compiled regular expression.
-     * @return this instance.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream reject(final Pattern pattern) {
         predicate.reject(pattern);
@@ -455,16 +494,36 @@ public class ValidatingObjectInputStream extends ObjectInputStream {
      *
      * @param patterns An array of wildcard file name patterns as defined by {@link org.apache.commons.io.FilenameUtils#wildcardMatch(String, String)
      *                 FilenameUtils.wildcardMatch}
-     * @return this instance.
+     * @return {@code this} instance.
      */
     public ValidatingObjectInputStream reject(final String... patterns) {
         predicate.reject(patterns);
         return this;
     }
 
+    /**
+     * Checks that the given object's class name conforms to requirements and if so delegates to the superclass.
+     * <p>
+     * The reject list takes precedence over the accept list.
+     * </p>
+     */
     @Override
     protected Class<?> resolveClass(final ObjectStreamClass osc) throws IOException, ClassNotFoundException {
         checkClassName(osc.getName());
         return super.resolveClass(osc);
+    }
+
+    /**
+     * Checks that the given names conform to requirements and if so delegates to the superclass.
+     * <p>
+     * The reject list takes precedence over the accept list.
+     * </p>
+     */
+    @Override
+    protected Class<?> resolveProxyClass(final String[] interfaces) throws IOException, ClassNotFoundException {
+        for (final String interfaceName : interfaces) {
+            checkClassName(interfaceName);
+        }
+        return super.resolveProxyClass(interfaces);
     }
 }

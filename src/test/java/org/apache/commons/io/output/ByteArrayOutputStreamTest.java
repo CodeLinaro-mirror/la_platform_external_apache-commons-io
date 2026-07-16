@@ -43,7 +43,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Tests the alternative ByteArrayOutputStream implementations.
+ * Tests the alternative {@link ByteArrayOutputStream} implementations.
  */
 class ByteArrayOutputStreamTest {
 
@@ -177,7 +177,7 @@ class ByteArrayOutputStreamTest {
     @MethodSource("baosFactories")
     void testInvalidWriteOffsetUnder(final String baosName, final BAOSFactory<?> baosFactory) throws IOException {
         try (AbstractByteArrayOutputStream<?> baout = baosFactory.newInstance()) {
-            assertThrows(IndexOutOfBoundsException.class, () -> baout.write(null, -1, 0));
+            assertThrows(IndexOutOfBoundsException.class, () -> baout.write(IOUtils.EMPTY_BYTE_ARRAY, -1, 0));
         }
     }
 
@@ -504,7 +504,7 @@ class ByteArrayOutputStreamTest {
         return count;
     }
 
-    private int writeByte(final AbstractByteArrayOutputStream<?> baout, final java.io.ByteArrayOutputStream ref, final int[] instructions) throws IOException {
+    private int writeByte(final AbstractByteArrayOutputStream<?> baout, final java.io.ByteArrayOutputStream ref, final int[] instructions) {
         int written = 0;
         for (final int instruction : instructions) {
             written += writeByte(baout, ref, instruction);

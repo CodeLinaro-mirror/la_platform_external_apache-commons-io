@@ -62,6 +62,13 @@ class IOIterableTest {
     }
 
     @Test
+    void testAsIterable() throws IOException {
+        final AtomicInteger ref = new AtomicInteger();
+        iterable.asIterable().iterator().forEachRemaining(e -> ref.incrementAndGet());
+        assertEquals(2, ref.get());
+    }
+
+    @Test
     void testForEach() throws IOException {
         final AtomicInteger ref = new AtomicInteger();
         assertThrows(NullPointerException.class, () -> iterable.forEach(null));
@@ -77,14 +84,14 @@ class IOIterableTest {
     }
 
     @Test
-    void testSpliterator() throws IOException {
+    void testSpliterator() {
         final AtomicInteger ref = new AtomicInteger();
         iterable.spliterator().forEachRemaining(e -> ref.incrementAndGet());
         assertEquals(2, ref.get());
     }
 
     @Test
-    void testUnrwap() throws IOException {
+    void testUnwrap() {
         assertSame(fixture.list, iterable.unwrap());
         assertSame(fixture.unwrap(), iterable.unwrap());
     }

@@ -33,8 +33,8 @@ public class ThrowOnFlushAndCloseOutputStream extends ProxyOutputStream {
 
     /**
      * @param proxy OutputStream to delegate to.
-     * @param throwOnFlush True if flush() is forbidden
-     * @param throwOnClose True if close() is forbidden
+     * @param throwOnFlush True if flush() is forbidden.
+     * @param throwOnClose True if close() is forbidden.
      */
     public ThrowOnFlushAndCloseOutputStream(final OutputStream proxy, final boolean throwOnFlush,
         final boolean throwOnClose) {
@@ -43,7 +43,7 @@ public class ThrowOnFlushAndCloseOutputStream extends ProxyOutputStream {
         this.throwOnClose = throwOnClose;
     }
 
-    /** @see java.io.OutputStream#close() */
+    /** @see OutputStream#close() */
     @Override
     public void close() throws IOException {
         if (throwOnClose) {
@@ -52,7 +52,7 @@ public class ThrowOnFlushAndCloseOutputStream extends ProxyOutputStream {
         super.close();
     }
 
-    /** @see java.io.OutputStream#flush() */
+    /** @see OutputStream#flush() */
     @Override
     public void flush() throws IOException {
         if (throwOnFlush) {

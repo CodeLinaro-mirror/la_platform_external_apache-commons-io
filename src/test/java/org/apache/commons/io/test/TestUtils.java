@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.Reader;
 import java.io.Writer;
@@ -48,9 +49,9 @@ public abstract class TestUtils {
     /**
      * Assert that the content of a file is equal to that in a byte[].
      *
-     * @param b0   the expected contents
-     * @param file the file to check
-     * @throws IOException If an I/O error occurs while reading the file contents
+     * @param b0   the expected contents.
+     * @param file the file to check.
+     * @throws IOException If an I/O error occurs while reading the file contents.
      */
     public static void assertEqualContent(final byte[] b0, final File file) throws IOException {
         assertEqualContent(b0, file.toPath());
@@ -59,9 +60,9 @@ public abstract class TestUtils {
     /**
      * Assert that the content of a file is equal to that in a byte[].
      *
-     * @param b0   the expected contents
-     * @param file the file to check
-     * @throws IOException If an I/O error occurs while reading the file contents
+     * @param b0   the expected contents.
+     * @param file the file to check.
+     * @throws IOException If an I/O error occurs while reading the file contents.
      */
     public static void assertEqualContent(final byte[] b0, final Path file) throws IOException {
         int count = 0;
@@ -82,9 +83,9 @@ public abstract class TestUtils {
     /**
      * Assert that the content of a file is equal to that in a char[].
      *
-     * @param c0   the expected contents
-     * @param file the file to check
-     * @throws IOException If an I/O error occurs while reading the file contents
+     * @param c0   the expected contents.
+     * @param file the file to check.
+     * @throws IOException If an I/O error occurs while reading the file contents.
      */
     public static void assertEqualContent(final char[] c0, final File file) throws IOException {
         assertEqualContent(c0, file.toPath());
@@ -93,9 +94,9 @@ public abstract class TestUtils {
     /**
      * Assert that the content of a file is equal to that in a char[].
      *
-     * @param c0   the expected contents
-     * @param file the file to check
-     * @throws IOException If an I/O error occurs while reading the file contents
+     * @param c0   the expected contents.
+     * @param file the file to check.
+     * @throws IOException If an I/O error occurs while reading the file contents.
      */
     public static void assertEqualContent(final char[] c0, final Path file) throws IOException {
         int count = 0;
@@ -152,7 +153,7 @@ public abstract class TestUtils {
 
     public static void checkWrite(final OutputStream output) {
         try {
-            new java.io.PrintStream(output).write(0);
+            new PrintStream(output).write(0);
         } catch (final Throwable t) {
             fail("The copy() method closed the stream when it shouldn't have. " + t.getMessage());
         }
@@ -160,7 +161,7 @@ public abstract class TestUtils {
 
     public static void checkWrite(final Writer output) {
         try {
-            new java.io.PrintWriter(output).write('a');
+            new PrintWriter(output).write('a');
         } catch (final Throwable t) {
             fail("The copy() method closed the stream when it shouldn't have. " + t.getMessage());
         }
@@ -260,7 +261,7 @@ public abstract class TestUtils {
         try {
             sleep(millis);
         } catch (final InterruptedException ignored) {
-            // ignore InterruptedException.
+            Thread.currentThread().interrupt();
         }
     }
 

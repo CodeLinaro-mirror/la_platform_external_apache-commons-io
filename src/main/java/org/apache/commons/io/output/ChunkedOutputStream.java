@@ -37,7 +37,7 @@ public class ChunkedOutputStream extends FilterOutputStream {
 
     // @formatter:off
     /**
-     * Builds a new {@link UnsynchronizedByteArrayOutputStream}.
+     * Builds a new {@link ChunkedOutputStream}.
      *
      * <p>
      * Using File IO:
@@ -109,7 +109,7 @@ public class ChunkedOutputStream extends FilterOutputStream {
     }
 
     /**
-     * The maximum chunk size to us when writing data arrays
+     * The maximum chunk size to us when writing data arrays.
      */
     private final int chunkSize;
 
@@ -132,8 +132,8 @@ public class ChunkedOutputStream extends FilterOutputStream {
     /**
      * Constructs a new stream that uses a chunk size of {@link IOUtils#DEFAULT_BUFFER_SIZE}.
      *
-     * @param stream the stream to wrap
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @param stream the stream to wrap.
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public ChunkedOutputStream(final OutputStream stream) {
@@ -143,10 +143,10 @@ public class ChunkedOutputStream extends FilterOutputStream {
     /**
      * Constructs a new stream that uses the specified chunk size.
      *
-     * @param stream    the stream to wrap
+     * @param stream    the stream to wrap.
      * @param chunkSize the chunk size to use; must be a positive number.
-     * @throws IllegalArgumentException if the chunk size is &lt;= 0
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @throws IllegalArgumentException if the chunk size is &lt;= 0.
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public ChunkedOutputStream(final OutputStream stream, final int chunkSize) {
@@ -165,13 +165,17 @@ public class ChunkedOutputStream extends FilterOutputStream {
     /**
      * Writes the data buffer in chunks to the underlying stream
      *
-     * @param data      the data to write
-     * @param srcOffset the offset
-     * @param length    the length of data to write
+     * @param data      the data to write.
+     * @param srcOffset the offset.
+     * @param length    the length of data to write.
+     * @throws NullPointerException if the data is {@code null}.
+     * @throws IndexOutOfBoundsException if {@code srcOffset} or {@code length} are negative,
+     *                                   or if {@code srcOffset + length} is greater than {@code data.length}.
      * @throws IOException if an I/O error occurs.
      */
     @Override
     public void write(final byte[] data, final int srcOffset, final int length) throws IOException {
+        IOUtils.checkFromIndexSize(data, srcOffset, length);
         int bytes = length;
         int dstOffset = srcOffset;
         while (bytes > 0) {

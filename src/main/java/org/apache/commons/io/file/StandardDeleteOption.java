@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 import org.apache.commons.io.IOUtils;
 
 /**
- * Defines the standard delete options.
+ * Enumerates the standard delete options.
  *
  * @since 2.8.0
  */
@@ -38,7 +38,7 @@ public enum StandardDeleteOption implements DeleteOption {
      *
      * For now, assume the array is not sorted.
      *
-     * @param options the array to test
+     * @param options the array to test.
      * @return true if the given options contain {@link StandardDeleteOption#OVERRIDE_READ_ONLY}.
      */
     public static boolean overrideReadOnly(final DeleteOption[] options) {

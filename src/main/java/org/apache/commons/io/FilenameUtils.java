@@ -143,12 +143,14 @@ public class FilenameUtils {
 
     /**
      * The extension separator character.
+     *
      * @since 1.4
      */
     public static final char EXTENSION_SEPARATOR = '.';
 
     /**
      * The extension separator String.
+     *
      * @since 1.4
      */
     public static final String EXTENSION_SEPARATOR_STR = Character.toString(EXTENSION_SEPARATOR);
@@ -231,10 +233,10 @@ public class FilenameUtils {
      * use {@link #getFullPath(String)} on the base path argument.
      * </p>
      *
-     * @param basePath  the base path to attach to, always treated as a path
-     * @param fullFileNameToAdd  the file name (or path) to attach to the base
-     * @return the concatenated path, or null if invalid
-     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000})
+     * @param basePath  the base path to attach to, always treated as a path.
+     * @param fullFileNameToAdd  the file name (or path) to attach to the base.
+     * @return the concatenated path, or null if invalid.
+     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000}).
      */
     public static String concat(final String basePath, final String fullFileNameToAdd) {
         final int prefix = getPrefixLength(fullFileNameToAdd);
@@ -280,29 +282,23 @@ public class FilenameUtils {
      * @see FileUtils#directoryContains(File, File)
      */
     public static boolean directoryContains(final String canonicalParent, final String canonicalChild) {
-        if (isEmpty(canonicalParent) || isEmpty(canonicalChild)) {
+        if (isEmpty(canonicalParent) || isEmpty(canonicalChild) || IOCase.SYSTEM.checkEquals(canonicalParent, canonicalChild)) {
             return false;
         }
-
-        if (IOCase.SYSTEM.checkEquals(canonicalParent, canonicalChild)) {
-            return false;
-        }
-
         final char separator = toSeparator(canonicalParent.charAt(0) == UNIX_NAME_SEPARATOR);
         final String parentWithEndSeparator = canonicalParent.charAt(canonicalParent.length() - 1) == separator ? canonicalParent : canonicalParent + separator;
-
         return IOCase.SYSTEM.checkStartsWith(canonicalChild, parentWithEndSeparator);
     }
 
     /**
      * Does the work of getting the path.
      *
-     * @param fileName  the file name
-     * @param includeSeparator  true to include the end separator
-     * @return the path
-     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000})
+     * @param fileName  the file name.
+     * @param includeEndSeparator  true to include the end separator.
+     * @return the path.
+     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000}).
      */
-    private static String doGetFullPath(final String fileName, final boolean includeSeparator) {
+    private static String doGetFullPath(final String fileName, final boolean includeEndSeparator) {
         if (fileName == null) {
             return null;
         }
@@ -311,7 +307,7 @@ public class FilenameUtils {
             return null;
         }
         if (prefix >= fileName.length()) {
-            if (includeSeparator) {
+            if (includeEndSeparator) {
                 return getPrefix(fileName);  // add end slash if necessary
             }
             return fileName;
@@ -320,7 +316,7 @@ public class FilenameUtils {
         if (index < 0) {
             return fileName.substring(0, prefix);
         }
-        int end = index + (includeSeparator ?  1 : 0);
+        int end = index + (includeEndSeparator ?  1 : 0);
         if (end == 0) {
             end++;
         }
@@ -330,10 +326,10 @@ public class FilenameUtils {
     /**
      * Does the work of getting the path.
      *
-     * @param fileName  the file name
-     * @param separatorAdd  0 to omit the end separator, 1 to return it
-     * @return the path
-     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000})
+     * @param fileName  the file name.
+     * @param separatorAdd  0 to omit the end separator, 1 to return it.
+     * @return the path.
+     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000}).
      */
     private static String doGetPath(final String fileName, final int separatorAdd) {
         if (fileName == null) {
@@ -354,19 +350,17 @@ public class FilenameUtils {
     /**
      * Internal method to perform the normalization.
      *
-     * @param fileName  the file name
-     * @param separator The separator character to use
-     * @param keepSeparator  true to keep the final separator
-     * @return the normalized fileName
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name.
+     * @param separator The separator character to use.
+     * @param keepSeparator  true to keep the final separator.
+     * @return the normalized fileName.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     private static String doNormalize(final String fileName, final char separator, final boolean keepSeparator) {
         if (fileName == null) {
             return null;
         }
-
         requireNonNullChars(fileName);
-
         int size = fileName.length();
         if (size == 0) {
             return fileName;
@@ -375,10 +369,8 @@ public class FilenameUtils {
         if (prefix < 0) {
             return null;
         }
-
-        final char[] array = new char[size + 2];  // +1 for possible extra slash, +2 for arraycopy
+        final char[] array = new char[size + 2]; // +1 for possible extra slash, +2 for arraycopy
         fileName.getChars(0, fileName.length(), array, 0);
-
         // fix separators throughout
         final char otherSeparator = flipSeparator(separator);
         for (int i = 0; i < array.length; i++) {
@@ -386,14 +378,12 @@ public class FilenameUtils {
                 array[i] = separator;
             }
         }
-
         // add extra separator on the end to simplify code below
         boolean lastIsDirectory = true;
         if (array[size - 1] != separator) {
             array[size++] = separator;
             lastIsDirectory = false;
         }
-
         // adjoining slashes
         // If we get here, prefix can only be 0 or greater, size 1 or greater
         // If prefix is 0, set loop start to 1 to prevent index errors
@@ -404,11 +394,9 @@ public class FilenameUtils {
                 i--;
             }
         }
-
         // period slash
         for (int i = prefix + 1; i < size; i++) {
-            if (array[i] == separator && array[i - 1] == '.' &&
-                    (i == prefix + 1 || array[i - 2] == separator)) {
+            if (array[i] == separator && array[i - 1] == '.' && (i == prefix + 1 || array[i - 2] == separator)) {
                 if (i == size - 1) {
                     lastIsDirectory = true;
                 }
@@ -417,12 +405,9 @@ public class FilenameUtils {
                 i--;
             }
         }
-
         // double period slash
-        outer:
-        for (int i = prefix + 2; i < size; i++) {
-            if (array[i] == separator && array[i - 1] == '.' && array[i - 2] == '.' &&
-                    (i == prefix + 2 || array[i - 3] == separator)) {
+        outer: for (int i = prefix + 2; i < size; i++) {
+            if (array[i] == separator && array[i - 1] == '.' && array[i - 2] == '.' && (i == prefix + 2 || array[i - 3] == separator)) {
                 if (i == prefix + 2) {
                     return null;
                 }
@@ -430,7 +415,7 @@ public class FilenameUtils {
                     lastIsDirectory = true;
                 }
                 int j;
-                for (j = i - 4 ; j >= prefix; j--) {
+                for (j = i - 4; j >= prefix; j--) {
                     if (array[j] == separator) {
                         // remove b/../ from a/b/../c
                         System.arraycopy(array, i + 1, array, j + 1, size - i);
@@ -445,17 +430,13 @@ public class FilenameUtils {
                 i = prefix + 1;
             }
         }
-
-        if (size <= 0) {  // should never be less than 0
+        if (size <= 0) { // should never be less than 0
             return EMPTY_STRING;
         }
-        if (size <= prefix) {  // should never be less than prefix
-            return new String(array, 0, size);
+        if (size <= prefix || lastIsDirectory && keepSeparator) {
+            return new String(array, 0, size); // keep trailing separator
         }
-        if (lastIsDirectory && keepSeparator) {
-            return new String(array, 0, size);  // keep trailing separator
-        }
-        return new String(array, 0, size - 1);  // lose trailing separator
+        return new String(array, 0, size - 1); // lose trailing separator
     }
 
     /**
@@ -465,9 +446,9 @@ public class FilenameUtils {
      * This is merely a null-safe case-sensitive string equality.
      * </p>
      *
-     * @param fileName1  the first file name, may be null
-     * @param fileName2  the second file name, may be null
-     * @return true if the file names are equal, null equals null
+     * @param fileName1  the first file name, may be null.
+     * @param fileName2  the second file name, may be null.
+     * @return true if the file names are equal, null equals null.
      * @see IOCase#SENSITIVE
      */
     public static boolean equals(final String fileName1, final String fileName2) {
@@ -478,15 +459,14 @@ public class FilenameUtils {
      * Checks whether two file names are equal, optionally normalizing and providing
      * control over the case-sensitivity.
      *
-     * @param fileName1  the first file name, may be null
-     * @param fileName2  the second file name, may be null
-     * @param normalize  whether to normalize the file names
-     * @param ioCase  what case sensitivity rule to use, null means case-sensitive
-     * @return true if the file names are equal, null equals null
+     * @param fileName1  the first file name, may be null.
+     * @param fileName2  the second file name, may be null.
+     * @param normalize  whether to normalize the file names.
+     * @param ioCase  what case sensitivity rule to use, null means case-sensitive.
+     * @return true if the file names are equal, null equals null.
      * @since 1.3
      */
     public static boolean equals(String fileName1, String fileName2, final boolean normalize, final IOCase ioCase) {
-
         if (fileName1 == null || fileName2 == null) {
             return fileName1 == null && fileName2 == null;
         }
@@ -510,9 +490,9 @@ public class FilenameUtils {
      * The check is then performed in a case-sensitive manner.
      * </p>
      *
-     * @param fileName1  the first file name, may be null
-     * @param fileName2  the second file name, may be null
-     * @return true if the file names are equal, null equals null
+     * @param fileName1  the first file name, may be null.
+     * @param fileName2  the second file name, may be null.
+     * @return true if the file names are equal, null equals null.
      * @see IOCase#SENSITIVE
      */
     public static boolean equalsNormalized(final String fileName1, final String fileName2) {
@@ -528,9 +508,9 @@ public class FilenameUtils {
      * case-insensitively on Windows.
      * </p>
      *
-     * @param fileName1  the first file name, may be null
-     * @param fileName2  the second file name, may be null
-     * @return true if the file names are equal, null equals null
+     * @param fileName1  the first file name, may be null.
+     * @param fileName2  the second file name, may be null.
+     * @return true if the file names are equal, null equals null.
      * @see IOCase#SYSTEM
      */
     public static boolean equalsNormalizedOnSystem(final String fileName1, final String fileName2) {
@@ -544,9 +524,9 @@ public class FilenameUtils {
      * The check is case-sensitive on Unix and case-insensitive on Windows.
      * </p>
      *
-     * @param fileName1  the first file name, may be null
-     * @param fileName2  the second file name, may be null
-     * @return true if the file names are equal, null equals null
+     * @param fileName1  the first file name, may be null.
+     * @param fileName2  the second file name, may be null.
+     * @return true if the file names are equal, null equals null.
      * @see IOCase#SYSTEM
      */
     public static boolean equalsOnSystem(final String fileName1, final String fileName2) {
@@ -572,7 +552,7 @@ public class FilenameUtils {
     /**
      * Special handling for NTFS ADS: Don't accept colon in the file name.
      *
-     * @param fileName a file name
+     * @param fileName a file name.
      * @return ADS offsets.
      */
     private static int getAdsCriticalOffset(final String fileName) {
@@ -609,9 +589,9 @@ public class FilenameUtils {
      * The output will be the same irrespective of the machine that the code is running on.
      * </p>
      *
-     * @param fileName  the file name, null returns null
-     * @return the name of the file without the path, or an empty string if none exists
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the name of the file without the path, or an empty string if none exists.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static String getBaseName(final String fileName) {
         return removeExtension(getName(fileName));
@@ -682,9 +662,9 @@ public class FilenameUtils {
      * The output will be the same irrespective of the machine that the code is running on.
      * </p>
      *
-     * @param fileName  the file name, null returns null
-     * @return the path of the file, an empty string if none exists, null if invalid
-     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the path of the file, an empty string if none exists, null if invalid.
+     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000}).
      */
     public static String getFullPath(final String fileName) {
         return doGetFullPath(fileName, true);
@@ -715,9 +695,9 @@ public class FilenameUtils {
      * The output will be the same irrespective of the machine that the code is running on.
      * </p>
      *
-     * @param fileName  the file name, null returns null
-     * @return the path of the file, an empty string if none exists, null if invalid
-     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the path of the file, an empty string if none exists, null if invalid.
+     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000}).
      */
     public static String getFullPathNoEndSeparator(final String fileName) {
         return doGetFullPath(fileName, false);
@@ -740,9 +720,9 @@ public class FilenameUtils {
      * The output will be the same irrespective of the machine that the code is running on.
      * </p>
      *
-     * @param fileName  the file name, null returns null
-     * @return the name of the file without the path, or an empty string if none exists
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the name of the file without the path, or an empty string if none exists.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static String getName(final String fileName) {
         if (fileName == null) {
@@ -773,9 +753,9 @@ public class FilenameUtils {
      * See {@link #getFullPath(String)} for the method that retains the prefix.
      * </p>
      *
-     * @param fileName  the file name, null returns null
-     * @return the path of the file, an empty string if none exists, null if invalid
-     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the path of the file, an empty string if none exists, null if invalid.
+     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000}).
      */
     public static String getPath(final String fileName) {
         return doGetPath(fileName, 1);
@@ -804,9 +784,9 @@ public class FilenameUtils {
      * See {@link #getFullPathNoEndSeparator(String)} for the method that retains the prefix.
      * </p>
      *
-     * @param fileName  the file name, null returns null
-     * @return the path of the file, an empty string if none exists, null if invalid
-     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the path of the file, an empty string if none exists, null if invalid.
+     * @throws IllegalArgumentException if the result path contains the null character ({@code U+0000}).
      */
     public static String getPathNoEndSeparator(final String fileName) {
         return doGetPath(fileName, 0);
@@ -839,9 +819,9 @@ public class FilenameUtils {
      * ie. both Unix and Windows prefixes are matched regardless.
      * </p>
      *
-     * @param fileName  the file name, null returns null
-     * @return the prefix of the file, null if invalid
-     * @throws IllegalArgumentException if the result contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the prefix of the file, null if invalid.
+     * @throws IllegalArgumentException if the result contains the null character ({@code U+0000}).
      */
     public static String getPrefix(final String fileName) {
         if (fileName == null) {
@@ -898,8 +878,8 @@ public class FilenameUtils {
      * to a single slash at the start of the file name.
      * </p>
      *
-     * @param fileName  the file name to find the prefix in, null returns -1
-     * @return the length of the prefix, -1 if invalid or null
+     * @param fileName  the file name to find the prefix in, null returns -1.
+     * @return the length of the prefix, -1 if invalid or null.
      */
     public static int getPrefixLength(final String fileName) {
         if (fileName == null) {
@@ -979,8 +959,8 @@ public class FilenameUtils {
      * an {@link IllegalArgumentException} for names like this.
      *
      * @param fileName
-     *            the file name to find the last extension separator in, null returns -1
-     * @return the index of the last extension separator character, or -1 if there is no such character
+     *            the file name to find the last extension separator in, null returns -1.
+     * @return the index of the last extension separator character, or -1 if there is no such character.
      * @throws IllegalArgumentException <strong>Windows only:</strong> the file name parameter is, in fact,
      * the identifier of an Alternate Data Stream, for example "foo.exe:bar.txt".
      */
@@ -1008,9 +988,9 @@ public class FilenameUtils {
      * <p>
      * The output will be the same irrespective of the machine that the code is running on.
      *
-     * @param fileName  the file name to find the last path separator in, null returns -1
+     * @param fileName  the file name to find the last path separator in, null returns -1.
      * @return the index of the last separator character, or -1 if there
-     * is no such character
+     * is no such character.
      */
     public static int indexOfLastSeparator(final String fileName) {
         if (fileName == null) {
@@ -1032,17 +1012,16 @@ public class FilenameUtils {
      * after the last period. There must be no directory separator after the period.
      * The extension check is case-sensitive on all platforms.
      *
-     * @param fileName  the file name, null returns false
-     * @param extensions  the extensions to check for, null checks for no extension
-     * @return true if the file name is one of the extensions
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns false.
+     * @param extensions  the extensions to check for, null checks for no extension.
+     * @return true if the file name is one of the extensions.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static boolean isExtension(final String fileName, final Collection<String> extensions) {
         if (fileName == null) {
             return false;
         }
         requireNonNullChars(fileName);
-
         if (extensions == null || extensions.isEmpty()) {
             return indexOfExtension(fileName) == NOT_FOUND;
         }
@@ -1056,17 +1035,16 @@ public class FilenameUtils {
      * after the last period. There must be no directory separator after the period.
      * The extension check is case-sensitive on all platforms.
      *
-     * @param fileName  the file name, null returns false
-     * @param extension  the extension to check for, null or empty checks for no extension
-     * @return true if the file name has the specified extension
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns false.
+     * @param extension  the extension to check for, null or empty checks for no extension.
+     * @return true if the file name has the specified extension.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static boolean isExtension(final String fileName, final String extension) {
         if (fileName == null) {
             return false;
         }
         requireNonNullChars(fileName);
-
         if (isEmpty(extension)) {
             return indexOfExtension(fileName) == NOT_FOUND;
         }
@@ -1080,10 +1058,10 @@ public class FilenameUtils {
      * after the last period. There must be no directory separator after the period.
      * The extension check is case-sensitive on all platforms.
      *
-     * @param fileName  the file name, null returns false
-     * @param extensions  the extensions to check for, null checks for no extension
-     * @return true if the file name is one of the extensions
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns false.
+     * @param extensions  the extensions to check for, null checks for no extension.
+     * @return true if the file name is one of the extensions.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static boolean isExtension(final String fileName, final String... extensions) {
         if (fileName == null) {
@@ -1101,8 +1079,8 @@ public class FilenameUtils {
     /**
      * Checks whether a given string represents a valid IPv4 address.
      *
-     * @param name the name to validate
-     * @return true if the given name is a valid IPv4 address
+     * @param name the name to validate.
+     * @return true if the given name is a valid IPv4 address.
      */
     // mostly copied from org.apache.commons.validator.routines.InetAddressValidator#isValidInet4Address
     private static boolean isIPv4Address(final String name) {
@@ -1110,21 +1088,14 @@ public class FilenameUtils {
         if (!m.matches() || m.groupCount() != 4) {
             return false;
         }
-
         // verify that address subgroups are legal
         for (int i = 1; i <= 4; i++) {
             final String ipSegment = m.group(i);
             final int iIpSegment = Integer.parseInt(ipSegment);
-            if (iIpSegment > IPV4_MAX_OCTET_VALUE) {
+            if (iIpSegment > IPV4_MAX_OCTET_VALUE || ipSegment.length() > 1 && ipSegment.startsWith("0")) {
                 return false;
             }
-
-            if (ipSegment.length() > 1 && ipSegment.startsWith("0")) {
-                return false;
-            }
-
         }
-
         return true;
     }
 
@@ -1132,8 +1103,8 @@ public class FilenameUtils {
     /**
      * Checks whether a given string represents a valid IPv6 address.
      *
-     * @param inet6Address the name to validate
-     * @return true if the given name is a valid IPv6 address
+     * @param inet6Address the name to validate.
+     * @return true if the given name is a valid IPv6 address.
      */
     private static boolean isIPv6Address(final String inet6Address) {
         final boolean containsCompressedZeroes = inet6Address.contains("::");
@@ -1200,8 +1171,8 @@ public class FilenameUtils {
      * RFC 3986 - not accepting IP addresses.
      *
      * @see "https://tools.ietf.org/html/rfc3986#section-3.2.2"
-     * @param name the hostname to validate
-     * @return true if the given name is a valid host name
+     * @param name the hostname to validate.
+     * @return true if the given name is a valid host name.
      */
     private static boolean isRFC3986HostName(final String name) {
         final String[] parts = name.split("\\.", -1);
@@ -1220,8 +1191,8 @@ public class FilenameUtils {
     /**
      * Checks if the character is a separator.
      *
-     * @param ch  the character to check
-     * @return true if it is a separator character
+     * @param ch  the character to check.
+     * @return true if it is a separator character.
      */
     private static boolean isSeparator(final char ch) {
         return ch == UNIX_NAME_SEPARATOR || ch == WINDOWS_NAME_SEPARATOR;
@@ -1230,7 +1201,7 @@ public class FilenameUtils {
     /**
      * Determines if Windows file system is in use.
      *
-     * @return true if the system is Windows
+     * @return true if the system is Windows.
      */
     static boolean isSystemWindows() {
         return SYSTEM_NAME_SEPARATOR == WINDOWS_NAME_SEPARATOR;
@@ -1245,8 +1216,8 @@ public class FilenameUtils {
      * valid names in UNC paths.</p>
      *
      * @see "https://tools.ietf.org/html/rfc3986#section-3.2.2"
-     * @param name the hostname to validate
-     * @return true if the given name is a valid host name
+     * @param name the hostname to validate.
+     * @return true if the given name is a valid host name.
      */
     private static boolean isValidHostName(final String name) {
         return isIPv6Address(name) || isRFC3986HostName(name);
@@ -1288,9 +1259,9 @@ public class FilenameUtils {
      * </pre>
      * (Note the file separator will be correct for Windows/Unix.)
      *
-     * @param fileName  the file name to normalize, null returns null
-     * @return the normalized fileName, or null if invalid
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name to normalize, null returns null.
+     * @return the normalized fileName, or null if invalid.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static String normalize(final String fileName) {
         return doNormalize(fileName, SYSTEM_NAME_SEPARATOR, true);
@@ -1334,11 +1305,11 @@ public class FilenameUtils {
      * The output will be the same on both Unix and Windows including
      * the separator character.
      *
-     * @param fileName  the file name to normalize, null returns null
+     * @param fileName  the file name to normalize, null returns null.
      * @param unixSeparator {@code true} if a Unix separator should
      * be used or {@code false} if a Windows separator should be used.
-     * @return the normalized fileName, or null if invalid
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @return the normalized fileName, or null if invalid.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      * @since 2.0
      */
     public static String normalize(final String fileName, final boolean unixSeparator) {
@@ -1383,9 +1354,9 @@ public class FilenameUtils {
      * </pre>
      * (Note the file separator returned will be correct for Windows/Unix)
      *
-     * @param fileName  the file name to normalize, null returns null
-     * @return the normalized fileName, or null if invalid
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name to normalize, null returns null.
+     * @return the normalized fileName, or null if invalid.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static String normalizeNoEndSeparator(final String fileName) {
         return doNormalize(fileName, SYSTEM_NAME_SEPARATOR, false);
@@ -1428,11 +1399,11 @@ public class FilenameUtils {
      * ~/../bar             --&gt;   null
      * </pre>
      *
-     * @param fileName  the file name to normalize, null returns null
+     * @param fileName  the file name to normalize, null returns null.
      * @param unixSeparator {@code true} if a Unix separator should
      * be used or {@code false} if a Windows separator should be used.
-     * @return the normalized fileName, or null if invalid
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @return the normalized fileName, or null if invalid.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      * @since 2.0
      */
     public static String normalizeNoEndSeparator(final String fileName, final boolean unixSeparator) {
@@ -1455,16 +1426,15 @@ public class FilenameUtils {
      * <p>
      * The output will be the same irrespective of the machine that the code is running on.
      *
-     * @param fileName  the file name, null returns null
-     * @return the file name minus the extension
-     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000})
+     * @param fileName  the file name, null returns null.
+     * @return the file name minus the extension.
+     * @throws IllegalArgumentException if the file name contains the null character ({@code U+0000}).
      */
     public static String removeExtension(final String fileName) {
         if (fileName == null) {
             return null;
         }
         requireNonNullChars(fileName);
-
         final int index = indexOfExtension(fileName);
         if (index == NOT_FOUND) {
             return fileName;
@@ -1477,9 +1447,9 @@ public class FilenameUtils {
      *
      * This may be used to defend against poison byte attacks.
      *
-     * @param path the path to check
-     * @return The input
-     * @throws IllegalArgumentException if path contains the null character ({@code U+0000})
+     * @param path the path to check.
+     * @return The input.
+     * @throws IllegalArgumentException if path contains the null character ({@code U+0000}).
      */
     private static String requireNonNullChars(final String path) {
         if (path.indexOf(0) >= 0) {
@@ -1524,17 +1494,15 @@ public class FilenameUtils {
      * The text is split by '?' and '*'.
      * Where multiple '*' occur consecutively they are collapsed into a single '*'.
      *
-     * @param text  the text to split
-     * @return the array of tokens, never null
+     * @param text  the text to split.
+     * @return the array of tokens, never null.
      */
     static String[] splitOnTokens(final String text) {
         // used by wildcardMatch
         // package level so a unit test may run on this
-
         if (text.indexOf('?') == NOT_FOUND && text.indexOf('*') == NOT_FOUND) {
             return new String[] { text };
         }
-
         final char[] array = text.toCharArray();
         final ArrayList<String> list = new ArrayList<>();
         final StringBuilder buffer = new StringBuilder();
@@ -1558,7 +1526,6 @@ public class FilenameUtils {
         if (buffer.length() != 0) {
             list.add(buffer.toString());
         }
-
         return list.toArray(EMPTY_STRING_ARRAY);
     }
 
@@ -1589,9 +1556,9 @@ public class FilenameUtils {
      * </pre>
      * The sequence "*?" does not work properly at present in match strings.
      *
-     * @param fileName  the file name to match on
-     * @param wildcardMatcher  the wildcard string to match against
-     * @return true if the file name matches the wildcard string
+     * @param fileName  the file name to match on, may be null.
+     * @param wildcardMatcher  the wildcard string to match against, may be null.
+     * @return true if the file name matches the wildcard string.
      * @see IOCase#SENSITIVE
      */
     public static boolean wildcardMatch(final String fileName, final String wildcardMatcher) {
@@ -1606,10 +1573,10 @@ public class FilenameUtils {
      * single or multiple (zero or more) wildcard characters.
      * The sequence "*?" does not work properly at present in match strings.
      *
-     * @param fileName  the file name to match on
-     * @param wildcardMatcher  the wildcard string to match against
-     * @param ioCase  what case sensitivity rule to use, null means case-sensitive
-     * @return true if the file name matches the wildcard string
+     * @param fileName  the file name to match on, may be null.
+     * @param wildcardMatcher  the wildcard string to match against, may be null.
+     * @param ioCase  what case sensitivity rule to use, null means case-sensitive.
+     * @return true if the file name matches the wildcard string.
      * @since 1.3
      */
     public static boolean wildcardMatch(final String fileName, final String wildcardMatcher, IOCase ioCase) {
@@ -1625,7 +1592,6 @@ public class FilenameUtils {
         int textIdx = 0;
         int wcsIdx = 0;
         final Deque<int[]> backtrack = new ArrayDeque<>(wcs.length);
-
         // loop around a backtrack stack, to handle complex * matching
         do {
             if (!backtrack.isEmpty()) {
@@ -1634,10 +1600,8 @@ public class FilenameUtils {
                 textIdx = array[1];
                 anyChars = true;
             }
-
             // loop whilst tokens and text left to process
             while (wcsIdx < wcs.length) {
-
                 if (wcs[wcsIdx].equals("?")) {
                     // ? so move to next text char
                     textIdx++;
@@ -1645,14 +1609,12 @@ public class FilenameUtils {
                         break;
                     }
                     anyChars = false;
-
                 } else if (wcs[wcsIdx].equals("*")) {
                     // set any chars status
                     anyChars = true;
                     if (wcsIdx == wcs.length - 1) {
                         textIdx = fileName.length();
                     }
-
                 } else {
                     // matching text token
                     if (anyChars) {
@@ -1664,29 +1626,24 @@ public class FilenameUtils {
                         }
                         final int repeat = ioCase.checkIndexOf(fileName, textIdx + 1, wcs[wcsIdx]);
                         if (repeat >= 0) {
-                            backtrack.push(new int[] {wcsIdx, repeat});
+                            backtrack.push(new int[] { wcsIdx, repeat });
                         }
                     } else if (!ioCase.checkRegionMatches(fileName, textIdx, wcs[wcsIdx])) {
                         // matching from current position
                         // couldn't match token
                         break;
                     }
-
                     // matched text token, move text index to end of matched token
                     textIdx += wcs[wcsIdx].length();
                     anyChars = false;
                 }
-
                 wcsIdx++;
             }
-
             // full match
             if (wcsIdx == wcs.length && textIdx == fileName.length()) {
                 return true;
             }
-
         } while (!backtrack.isEmpty());
-
         return false;
     }
 
@@ -1707,9 +1664,9 @@ public class FilenameUtils {
      * </pre>
      * The sequence "*?" does not work properly at present in match strings.
      *
-     * @param fileName  the file name to match on
-     * @param wildcardMatcher  the wildcard string to match against
-     * @return true if the file name matches the wildcard string
+     * @param fileName  the file name to match on.
+     * @param wildcardMatcher  the wildcard string to match against.
+     * @return true if the file name matches the wildcard string.
      * @see IOCase#SYSTEM
      */
     public static boolean wildcardMatchOnSystem(final String fileName, final String wildcardMatcher) {

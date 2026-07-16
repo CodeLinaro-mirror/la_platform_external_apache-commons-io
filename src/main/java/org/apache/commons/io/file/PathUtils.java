@@ -137,9 +137,15 @@ public final class PathUtils {
             return extractKey(separator1, string1).equals(extractKey(separator2, string2));
         }
 
+        /**
+         * Replaces the file separator in a path string with a string that is not legal in a path on Windows, Linux, and macOS.
+         *
+         * @param separator the file separator.
+         * @param string a path.
+         * @return a key.
+         */
         static String extractKey(final String separator, final String string) {
-            // Replace the file separator in a path string with a string that is not legal in a path on Windows, Linux, and macOS.
-            return string.replaceAll("\\" + separator, ">");
+            return string.replace(separator, ">");
         }
 
         final boolean equals;
@@ -200,32 +206,38 @@ public final class PathUtils {
 
     private static final OpenOption[] OPEN_OPTIONS_TRUNCATE = { StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING };
     private static final OpenOption[] OPEN_OPTIONS_APPEND = { StandardOpenOption.CREATE, StandardOpenOption.APPEND };
+
     /**
      * Empty {@link CopyOption} array.
      *
      * @since 2.8.0
      */
     public static final CopyOption[] EMPTY_COPY_OPTIONS = {};
+
     /**
      * Empty {@link DeleteOption} array.
      *
      * @since 2.8.0
      */
     public static final DeleteOption[] EMPTY_DELETE_OPTION_ARRAY = {};
+
     /**
      * Empty {@link FileAttribute} array.
      *
      * @since 2.13.0
      */
     public static final FileAttribute<?>[] EMPTY_FILE_ATTRIBUTE_ARRAY = {};
+
     /**
      * Empty {@link FileVisitOption} array.
      */
     public static final FileVisitOption[] EMPTY_FILE_VISIT_OPTION_ARRAY = {};
+
     /**
      * Empty {@link LinkOption} array.
      */
     public static final LinkOption[] EMPTY_LINK_OPTION_ARRAY = {};
+
     /**
      * {@link LinkOption} array for {@link LinkOption#NOFOLLOW_LINKS}.
      *
@@ -234,16 +246,19 @@ public final class PathUtils {
      */
     @Deprecated
     public static final LinkOption[] NOFOLLOW_LINK_OPTION_ARRAY = { LinkOption.NOFOLLOW_LINKS };
+
     /**
      * A LinkOption used to follow link in this class, the inverse of {@link LinkOption#NOFOLLOW_LINKS}.
      *
      * @since 2.12.0
      */
     static final LinkOption NULL_LINK_OPTION = null;
+
     /**
      * Empty {@link OpenOption} array.
      */
     public static final OpenOption[] EMPTY_OPEN_OPTION_ARRAY = {};
+
     /**
      * Empty {@link Path} array.
      *
@@ -266,7 +281,10 @@ public final class PathUtils {
     }
 
     /**
-     * Cleans a directory by only deleting files, including in subdirectories, but without deleting the directories.
+     * Cleans a directory by only deleting files, including in subdirectories, without deleting directories.
+     * <p>
+     * This leaves a directory empty of files but the directory and any subdirectories remain.
+     * </p>
      *
      * @param directory directory to clean.
      * @return The visitation path counters.
@@ -277,7 +295,10 @@ public final class PathUtils {
     }
 
     /**
-     * Cleans a directory by only deleting files, including in subdirectories, but without deleting the directories.
+     * Cleans a directory by only deleting files, including in subdirectories, without deleting directories.
+     * <p>
+     * This leaves a directory empty of files but the directory and any subdirectories remain.
+     * </p>
      *
      * @param directory     directory to clean.
      * @param deleteOptions How to handle deletion.
@@ -378,7 +399,7 @@ public final class PathUtils {
      * @param sourceFile  The source URL.
      * @param targetFile  The target file.
      * @param copyOptions Specifies how the copying should be done.
-     * @return The target file
+     * @return The target file.
      * @throws IOException if an I/O error occurs.
      * @see Files#copy(InputStream, Path, CopyOption...)
      */
@@ -393,7 +414,7 @@ public final class PathUtils {
      * @param sourceFile      The source file.
      * @param targetDirectory The target directory.
      * @param copyOptions     Specifies how the copying should be done.
-     * @return The target file
+     * @return The target file.
      * @throws IOException if an I/O error occurs.
      * @see Files#copy(Path, Path, CopyOption...)
      */
@@ -410,7 +431,7 @@ public final class PathUtils {
      * @param sourceFile      The source URL.
      * @param targetDirectory The target directory.
      * @param copyOptions     Specifies how the copying should be done.
-     * @return The target file
+     * @return The target file.
      * @throws IOException if an I/O error occurs.
      * @see Files#copy(InputStream, Path, CopyOption...)
      */
@@ -499,7 +520,7 @@ public final class PathUtils {
      * </p>
      * <ul>
      * <li>A directory to delete does not have to be empty.</li>
-     * <li>You get exceptions when a file or directory cannot be deleted; {@link File#delete()} returns a boolean.
+     * <li>You get exceptions when a file or directory cannot be deleted; {@link File#delete()} returns a boolean.</li>
      * </ul>
      *
      * @param path file or directory to delete, must not be {@code null}
@@ -518,7 +539,7 @@ public final class PathUtils {
      * </p>
      * <ul>
      * <li>A directory to delete does not have to be empty.</li>
-     * <li>You get exceptions when a file or directory cannot be deleted; {@link File#delete()} returns a boolean.
+     * <li>You get exceptions when a file or directory cannot be deleted; {@link File#delete()} returns a boolean.</li>
      * </ul>
      *
      * @param path          file or directory to delete, must not be {@code null}
@@ -540,7 +561,7 @@ public final class PathUtils {
      * </p>
      * <ul>
      * <li>A directory to delete does not have to be empty.</li>
-     * <li>You get exceptions when a file or directory cannot be deleted; {@link File#delete()} returns a boolean.
+     * <li>You get exceptions when a file or directory cannot be deleted; {@link File#delete()} returns a boolean.</li>
      * </ul>
      *
      * @param path          file or directory to delete, must not be {@code null}
@@ -603,7 +624,7 @@ public final class PathUtils {
      * @param file The file to delete.
      * @return A visitor with path counts set to 1 file, 0 directories, and the size of the deleted file.
      * @throws IOException         if an I/O error occurs.
-     * @throws NoSuchFileException if the file is a directory
+     * @throws NoSuchFileException if the file is a directory.
      */
     public static PathCounters deleteFile(final Path file) throws IOException {
         return deleteFile(file, EMPTY_DELETE_OPTION_ARRAY);
@@ -771,7 +792,7 @@ public final class PathUtils {
      * @param path2            The second directory.
      * @param maxDepth         See {@link Files#walkFileTree(Path,Set,int,FileVisitor)}.
      * @param linkOptions      options to follow links.
-     * @param fileVisitOptions options to configure the traversal
+     * @param fileVisitOptions options to configure the traversal.
      * @return Whether the two directories contain the same files without considering file contents.
      * @throws IOException if an I/O error is thrown by a visitor method.
      */
@@ -944,7 +965,7 @@ public final class PathUtils {
      * Will return the file name itself if it doesn't contain any periods. All leading directories of the {@code file name} parameter are skipped.
      * </p>
      *
-     * @return the base name of file name
+     * @return the base name of file name.
      * @param path the path of the file to obtain the base name of.
      * @since 2.16.0
      */
@@ -1097,6 +1118,19 @@ public final class PathUtils {
     }
 
     /**
+     * Gets the system property with the specified name as a Path, or the default value as a Path if there is no property with that key.
+     *
+     * @param key the name of the system property.
+     * @param defaultPath a default path, may be null.
+     * @return the resulting {@code Path}, or the default value as a Path if there is no property with that key.
+     * @since 2.21.0
+     */
+    public static Path getPath(final String key, final String defaultPath) {
+        final String property = key != null && !key.isEmpty() ? System.getProperty(key, defaultPath) : defaultPath;
+        return property != null ? Paths.get(property) : null;
+    }
+
+    /**
      * Shorthand for {@code Files.getFileAttributeView(path, PosixFileAttributeView.class)}.
      *
      * @param path    the path to the file.
@@ -1123,7 +1157,7 @@ public final class PathUtils {
      * {@code Files.isDirectory(Path path, LinkOption... options)}.
      *
      * @param path    the path to the file.
-     * @param options options indicating how to handle symbolic links
+     * @param options options indicating how to handle symbolic links.
      * @return {@code true} if the file is a directory; {@code false} if the path is null, the file does not exist, is not a directory, or it cannot be
      *         determined if the file is a directory or not.
      * @throws SecurityException In the case of the default provider, and a security manager is installed, the {@link SecurityManager#checkRead(String)
@@ -1227,7 +1261,7 @@ public final class PathUtils {
      * Tests if the given {@link Path} is newer than the given time reference.
      *
      * @param file       the {@link Path} to test.
-     * @param timeMillis the time reference measured in milliseconds since the epoch (00:00:00 GMT, January 1, 1970)
+     * @param timeMillis the time reference measured in milliseconds since the epoch (00:00:00 GMT, January 1, 1970).
      * @param options    options indicating how to handle symbolic links.
      * @return true if the {@link Path} exists and has been modified after the given time reference.
      * @throws IOException          if an I/O error occurs.
@@ -1288,7 +1322,7 @@ public final class PathUtils {
      * Tests if the given {@link Path} is older than the given time reference.
      *
      * @param file       the {@link Path} to test.
-     * @param timeMillis the time reference measured in milliseconds since the epoch (00:00:00 GMT, January 1, 1970)
+     * @param timeMillis the time reference measured in milliseconds since the epoch (00:00:00 GMT, January 1, 1970).
      * @param options    options indicating how to handle symbolic links.
      * @return true if the {@link Path} exists and has been modified before the given time reference.
      * @throws IOException          if an I/O error occurs.
@@ -1399,7 +1433,7 @@ public final class PathUtils {
     /**
      * Returns true if the given options contain {@link StandardDeleteOption#OVERRIDE_READ_ONLY}.
      *
-     * @param deleteOptions the array to test
+     * @param deleteOptions the array to test.
      * @return true if the given options contain {@link StandardDeleteOption#OVERRIDE_READ_ONLY}.
      */
     private static boolean overrideReadOnly(final DeleteOption... deleteOptions) {
@@ -1412,7 +1446,7 @@ public final class PathUtils {
     /**
      * Reads the BasicFileAttributes from the given path. Returns null if the attributes can't be read.
      *
-     * @param <A>     The {@link BasicFileAttributes} type
+     * @param <A>     The {@link BasicFileAttributes} type.
      * @param path    The Path to test.
      * @param type    the {@link Class} of the file attributes required to read.
      * @param options options indicating how to handle symbolic links.
@@ -1814,7 +1848,7 @@ public final class PathUtils {
      * @param file the file to touch.
      * @return The given file.
      * @throws NullPointerException if the parameter is {@code null}.
-     * @throws IOException          if setting the last-modified time failed or an I/O problem occurs.\
+     * @throws IOException          if setting the last-modified time failed or an I/O problem occurs.
      * @since 2.12.0
      */
     public static Path touch(final Path file) throws IOException {
@@ -1944,8 +1978,8 @@ public final class PathUtils {
      * closed stream causes a {@link IllegalStateException}.
      * </p>
      *
-     * @param start          the start path
-     * @param pathFilter     the path filter
+     * @param start          the start path.
+     * @param pathFilter     the path filter.
      * @param maxDepth       the maximum depth of directories to walk.
      * @param readAttributes whether to call the filters with file attributes (false passes null).
      * @param options        the options to configure the walk.
@@ -1956,8 +1990,8 @@ public final class PathUtils {
     @SuppressWarnings("resource") // Caller closes
     public static Stream<Path> walk(final Path start, final PathFilter pathFilter, final int maxDepth, final boolean readAttributes,
             final FileVisitOption... options) throws IOException {
-        return Files.walk(start, maxDepth, options)
-                .filter(path -> pathFilter.accept(path, readAttributes ? readBasicFileAttributesUnchecked(path) : null) == FileVisitResult.CONTINUE);
+        return Files.walk(start, maxDepth, options).filter(
+                path -> pathFilter.accept(path, readAttributes ? readBasicFileAttributes(path, EMPTY_LINK_OPTION_ARRAY) : null) == FileVisitResult.CONTINUE);
     }
 
     private static <R> R withPosixFileAttributes(final Path path, final LinkOption[] linkOptions, final boolean overrideReadOnly,

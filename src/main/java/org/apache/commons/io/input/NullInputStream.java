@@ -22,6 +22,8 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 
+import org.apache.commons.io.IOUtils;
+
 /**
  * A lightweight {@link InputStream} that emulates a stream of a specified size.
  * <p>
@@ -186,7 +188,7 @@ public class NullInputStream extends AbstractInputStream {
     /**
      * Initializes or re-initializes this instance for reuse.
      *
-     * @return this instance.
+     * @return {@code this} instance.
      * @since 2.17.0
      */
     public NullInputStream init() {
@@ -241,9 +243,9 @@ public class NullInputStream extends AbstractInputStream {
      * This implementation leaves the byte array unchanged.
      * </p>
      *
-     * @param bytes  The byte array
-     * @param offset The offset to start at.
-     * @param length The number of bytes.
+     * @param bytes  The byte array, never {@code null}.
+     * @param offset The offset to start at, always non-negative.
+     * @param length The number of bytes to process, always non-negative and at most {@code bytes.length - offset}.
      */
     protected void processBytes(final byte[] bytes, final int offset, final int length) {
         // do nothing - overridable by subclass
@@ -270,8 +272,9 @@ public class NullInputStream extends AbstractInputStream {
     /**
      * Reads some bytes into the specified array.
      *
-     * @param bytes The byte array to read into
+     * @param bytes The byte array to read into.
      * @return The number of bytes read or {@code -1} if the end of file has been reached and {@code throwEofException} is set to {@code false}.
+     * @throws NullPointerException if the byte array is {@code null}.
      * @throws EOFException if the end of file is reached and {@code throwEofException} is set to {@code true}.
      * @throws IOException  if trying to read past the end of file.
      */
@@ -287,12 +290,15 @@ public class NullInputStream extends AbstractInputStream {
      * @param offset The offset to start reading bytes into.
      * @param length The number of bytes to read.
      * @return The number of bytes read or {@code -1} if the end of file has been reached and {@code throwEofException} is set to {@code false}.
+     * @throws NullPointerException if the byte array is {@code null}.
+     * @throws IndexOutOfBoundsException if {@code offset} or {@code length} are negative, or if {@code offset + length} is greater than {@code bytes.length}.
      * @throws EOFException if the end of file is reached and {@code throwEofException} is set to {@code true}.
      * @throws IOException  if trying to read past the end of file.
      */
     @Override
     public int read(final byte[] bytes, final int offset, final int length) throws IOException {
-        if (bytes.length == 0 || length == 0) {
+        IOUtils.checkFromIndexSize(bytes, offset, length);
+        if (length == 0) {
             return 0;
         }
         checkOpen();
