@@ -218,7 +218,7 @@ public class MagicNumberFileFilter extends AbstractFileFilter implements Seriali
      * MagicNumberFileFilter tarFileFilter = MagicNumberFileFilter("ustar", 257);
      * </pre>
      * <p>
-     * This method uses the virtual machine's {@link Charset#defaultCharset() default charset}.
+     * This method uses the virtual machine's {@linkplain Charset#defaultCharset() default charset}.
      * </p>
      *
      * @param magicNumber the magic number to look for in the file.
@@ -270,6 +270,7 @@ public class MagicNumberFileFilter extends AbstractFileFilter implements Seriali
      * be rejected.
      *
      * </p>
+     *
      * @param file the file to accept or reject.
      * @param attributes the path's basic attributes (may be null).
      * @return {@code true} if the file contains the filter's magic number

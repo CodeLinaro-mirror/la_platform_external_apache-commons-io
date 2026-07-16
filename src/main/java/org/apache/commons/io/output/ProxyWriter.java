@@ -23,17 +23,18 @@ import java.io.Writer;
 import org.apache.commons.io.IOUtils;
 
 /**
- * A Proxy stream which acts as expected, that is it passes the method calls on to the proxied stream and doesn't
- * change which methods are being called. It is an alternative base class to FilterWriter to increase reusability,
- * because FilterWriter changes the methods being called, such as {@code write(char[]) to write(char[], int, int)}
- * and {@code write(String) to write(String, int, int)}.
+ * A writer proxy which delegates to the wrapped writer.
+ * <p>
+ * It is an alternative base class to FilterWriter to increase reusability, because FilterWriter changes the methods being called, such as
+ * {@code write(char[]) to write(char[], int, int)} and {@code write(String) to write(String, int, int)}.
+ * </p>
  */
 public class ProxyWriter extends FilterWriter {
 
     /**
      * Constructs a new ProxyWriter.
      *
-     * @param delegate  the Writer to delegate to
+     * @param delegate  the Writer to delegate to.
      */
     public ProxyWriter(final Writer delegate) {
         // the delegate is stored in a protected superclass variable named 'out'
@@ -51,8 +52,8 @@ public class ProxyWriter extends FilterWriter {
      * The default implementation does nothing.
      * </p>
      *
-     * @param n number of chars written
-     * @throws IOException if the post-processing fails
+     * @param n number of chars written.
+     * @throws IOException if the post-processing fails.
      * @since 2.0
      */
     @SuppressWarnings("unused") // Possibly thrown from subclasses.
@@ -62,8 +63,9 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code append(char)} method.
-     * @param c The character to write
-     * @return this writer
+     *
+     * @param c The character to write.
+     * @return this writer.
      * @throws IOException if an I/O error occurs.
      * @since 2.0
      */
@@ -81,8 +83,9 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code append(CharSequence)} method.
-     * @param csq The character sequence to write
-     * @return this writer
+     *
+     * @param csq The character sequence to write.
+     * @return this writer.
      * @throws IOException if an I/O error occurs.
      * @since 2.0
      */
@@ -101,10 +104,11 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code append(CharSequence, int, int)} method.
-     * @param csq The character sequence to write
-     * @param start The index of the first character to write
-     * @param end  The index of the first character to write (exclusive)
-     * @return this writer
+     *
+     * @param csq The character sequence to write.
+     * @param start The index of the first character to write.
+     * @param end  The index of the first character to write (exclusive).
+     * @return this writer.
      * @throws IOException if an I/O error occurs.
      * @since 2.0
      */
@@ -130,8 +134,8 @@ public class ProxyWriter extends FilterWriter {
      * The default implementation does nothing.
      * </p>
      *
-     * @param n number of chars to be written
-     * @throws IOException if the pre-processing fails
+     * @param n number of chars to be written.
+     * @throws IOException if the pre-processing fails.
      * @since 2.0
      */
     @SuppressWarnings("unused") // Possibly thrown from subclasses.
@@ -141,6 +145,7 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code close()} method.
+     *
      * @throws IOException if an I/O error occurs.
      */
     @Override
@@ -150,6 +155,7 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code flush()} method.
+     *
      * @throws IOException if an I/O error occurs.
      */
     @Override
@@ -168,7 +174,7 @@ public class ProxyWriter extends FilterWriter {
      * handling. The default behavior is to re-throw the exception.
      * </p>
      *
-     * @param e The IOException thrown
+     * @param e The IOException thrown.
      * @throws IOException if an I/O error occurs.
      * @since 2.0
      */
@@ -177,8 +183,37 @@ public class ProxyWriter extends FilterWriter {
     }
 
     /**
+     * Sets the underlying writer.
+     * <p>
+     * Use with caution.
+     * </p>
+     *
+     * @param out the underlying output writer.
+     * @return {@code this} instance.
+     * @since 2.22.0
+     */
+    public ProxyWriter setReference(final Writer out) {
+        this.out = out;
+        return this;
+    }
+
+    /**
+     * Unwraps this instance by returning the underlying {@link Writer}.
+     * <p>
+     * Use with caution.
+     * </p>
+     *
+     * @return the underlying {@link Writer}.
+     * @since 2.22.0
+     */
+    public Writer unwrap() {
+        return out;
+    }
+
+    /**
      * Invokes the delegate's {@code write(char[])} method.
-     * @param cbuf the characters to write
+     *
+     * @param cbuf the characters to write.
      * @throws IOException if an I/O error occurs.
      */
     @Override
@@ -195,9 +230,10 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code write(char[], int, int)} method.
-     * @param cbuf the characters to write
-     * @param off The start offset
-     * @param len The number of characters to write
+     *
+     * @param cbuf the characters to write.
+     * @param off The start offset.
+     * @param len The number of characters to write.
      * @throws IOException if an I/O error occurs.
      */
     @Override
@@ -213,7 +249,8 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code write(int)} method.
-     * @param c the character to write
+     *
+     * @param c the character to write.
      * @throws IOException if an I/O error occurs.
      */
     @Override
@@ -229,7 +266,8 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code write(String)} method.
-     * @param str the string to write
+     *
+     * @param str the string to write.
      * @throws IOException if an I/O error occurs.
      */
     @Override
@@ -246,9 +284,10 @@ public class ProxyWriter extends FilterWriter {
 
     /**
      * Invokes the delegate's {@code write(String)} method.
-     * @param str the string to write
-     * @param off The start offset
-     * @param len The number of characters to write
+     *
+     * @param str the string to write.
+     * @param off The start offset.
+     * @param len The number of characters to write.
      * @throws IOException if an I/O error occurs.
      */
     @Override

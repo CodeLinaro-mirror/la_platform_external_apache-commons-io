@@ -24,12 +24,10 @@ import java.io.InputStream;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.build.AbstractStreamBuilder;
-import org.apache.commons.io.function.Erase;
-import org.apache.commons.io.function.IOConsumer;
 import org.apache.commons.io.function.IOIntConsumer;
 
 /**
- * A proxy stream which acts as a {@link FilterInputStream}, by passing all method calls on to the proxied stream, not changing which methods are called.
+ * An input stream proxy which delegates to the wrapped input stream.
  * <p>
  * It is an alternative base class to {@link FilterInputStream} to increase reusability, because {@link FilterInputStream} changes the methods being called,
  * such as read(byte[]) to read(byte[], int, int).
@@ -88,7 +86,7 @@ public abstract class ProxyInputStream extends FilterInputStream {
          * </p>
          *
          * @param afterRead the {@link ProxyInputStream#afterRead(int)} behavior.
-         * @return this instance.
+         * @return {@code this} instance.
          */
         public B setAfterRead(final IOIntConsumer afterRead) {
             this.afterRead = afterRead;
@@ -101,11 +99,6 @@ public abstract class ProxyInputStream extends FilterInputStream {
      * Tracks whether {@link #close()} has been called or not.
      */
     private volatile boolean closed;
-
-    /**
-     * Handles exceptions.
-     */
-    private final IOConsumer<IOException> exceptionHandler;
 
     private final IOIntConsumer afterRead;
 
@@ -130,7 +123,6 @@ public abstract class ProxyInputStream extends FilterInputStream {
     public ProxyInputStream(final InputStream proxy) {
         // the delegate is stored in a protected superclass variable named 'in'.
         super(proxy);
-        this.exceptionHandler = Erase::rethrow;
         this.afterRead = IOIntConsumer.NOOP;
     }
 
@@ -144,7 +136,6 @@ public abstract class ProxyInputStream extends FilterInputStream {
     protected ProxyInputStream(final InputStream proxy, final AbstractBuilder<?, ?> builder) {
         // the delegate is stored in a protected superclass instance variable named 'in'.
         super(proxy);
-        this.exceptionHandler = Erase::rethrow;
         this.afterRead = builder.getAfterRead() != null ? builder.getAfterRead() : IOIntConsumer.NOOP;
     }
 
@@ -245,7 +236,7 @@ public abstract class ProxyInputStream extends FilterInputStream {
      * @since 2.0
      */
     protected void handleIOException(final IOException e) throws IOException {
-        exceptionHandler.accept(e);
+        throw e;
     }
 
     /**
@@ -307,7 +298,7 @@ public abstract class ProxyInputStream extends FilterInputStream {
      * @return the number of bytes read or {@link IOUtils#EOF EOF} if we reached the end of stream.
      * @throws IOException
      *                     <ul>
-     *                     <li>If the first byte cannot be read for any reason other than the end of the file,
+     *                     <li>If the first byte cannot be read for any reason other than the end of the file,</li>
      *                     <li>if the input stream has been closed, or</li>
      *                     <li>if some other I/O error occurs.</li>
      *                     </ul>
@@ -334,7 +325,7 @@ public abstract class ProxyInputStream extends FilterInputStream {
      * @return the number of bytes read or {@link IOUtils#EOF EOF} if we reached the end of stream.
      * @throws IOException
      *                     <ul>
-     *                     <li>If the first byte cannot be read for any reason other than the end of the file,
+     *                     <li>If the first byte cannot be read for any reason other than the end of the file,</li>
      *                     <li>if the input stream has been closed, or</li>
      *                     <li>if some other I/O error occurs.</li>
      *                     </ul>
@@ -368,9 +359,12 @@ public abstract class ProxyInputStream extends FilterInputStream {
 
     /**
      * Sets the underlying input stream.
+     * <p>
+     * Use with caution.
+     * </p>
      *
      * @param in The input stream to set in {@link java.io.FilterInputStream#in}.
-     * @return this instance.
+     * @return {@code this} instance.
      * @since 2.19.0
      */
     public ProxyInputStream setReference(final InputStream in) {
@@ -398,7 +392,7 @@ public abstract class ProxyInputStream extends FilterInputStream {
     /**
      * Unwraps this instance by returning the underlying {@link InputStream}.
      * <p>
-     * Use with caution; useful to query the underlying {@link InputStream}.
+     * Use with caution.
      * </p>
      *
      * @return the underlying {@link InputStream}.

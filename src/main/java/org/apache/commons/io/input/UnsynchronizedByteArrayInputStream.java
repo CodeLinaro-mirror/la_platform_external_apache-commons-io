@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.build.AbstractOrigin;
 import org.apache.commons.io.build.AbstractStreamBuilder;
 
@@ -89,10 +90,6 @@ public class UnsynchronizedByteArrayInputStream extends InputStream {
          */
         public Builder() {
             // empty
-        }
-
-        private byte[] checkOriginByteArray() throws IOException {
-            return checkOrigin().getByteArray();
         }
 
         /**
@@ -206,13 +203,13 @@ public class UnsynchronizedByteArrayInputStream extends InputStream {
     private int markedOffset;
 
     private UnsynchronizedByteArrayInputStream(final Builder builder) throws IOException {
-        this(builder.checkOriginByteArray(), builder.offset, builder.length);
+        this(builder.getByteArray(), builder.offset, builder.length);
     }
 
     /**
      * Constructs a new byte array input stream.
      *
-     * @param data the buffer
+     * @param data the buffer.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
@@ -223,9 +220,9 @@ public class UnsynchronizedByteArrayInputStream extends InputStream {
     /**
      * Constructs a new byte array input stream.
      *
-     * @param data   the buffer
-     * @param offset the offset into the buffer
-     * @throws IllegalArgumentException if the offset is less than zero
+     * @param data   the buffer.
+     * @param offset the offset into the buffer.
+     * @throws IllegalArgumentException if the offset is less than zero.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
@@ -236,10 +233,10 @@ public class UnsynchronizedByteArrayInputStream extends InputStream {
     /**
      * Constructs a new byte array input stream.
      *
-     * @param data   the buffer
-     * @param offset the offset into the buffer
-     * @param length the length of the buffer
-     * @throws IllegalArgumentException if the offset or length less than zero
+     * @param data   the buffer.
+     * @param offset the offset into the buffer.
+     * @param length the length of the buffer.
+     * @throws IllegalArgumentException if the offset or length less than zero.
      * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
@@ -288,9 +285,9 @@ public class UnsynchronizedByteArrayInputStream extends InputStream {
 
     @Override
     public int read(final byte[] dest, final int off, final int len) {
-        Objects.requireNonNull(dest, "dest");
-        if (off < 0 || len < 0 || off + len > dest.length) {
-            throw new IndexOutOfBoundsException();
+        IOUtils.checkFromIndexSize(dest, off, len);
+        if (len == 0) {
+            return 0;
         }
 
         if (offset >= eod) {

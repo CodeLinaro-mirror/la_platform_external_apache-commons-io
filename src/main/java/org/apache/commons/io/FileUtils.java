@@ -93,16 +93,16 @@ import org.apache.commons.io.function.Uncheck;
  * Facilities are provided in the following areas:
  * </p>
  * <ul>
- * <li>writing to a file
- * <li>reading from a file
- * <li>make a directory including parent directories
- * <li>copying files and directories
- * <li>deleting files and directories
- * <li>converting to and from a URL
- * <li>listing files and directories by filter and extension
- * <li>comparing file content
- * <li>file last changed date
- * <li>calculating a checksum
+ * <li>writing to a file</li>
+ * <li>reading from a file</li>
+ * <li>make a directory including parent directories</li>
+ * <li>copying files and directories</li>
+ * <li>deleting files and directories</li>
+ * <li>converting to and from a URL</li>
+ * <li>listing files and directories by filter and extension</li>
+ * <li>comparing file content</li>
+ * <li>file last changed date</li>
+ * <li>calculating a checksum</li>
  * </ul>
  * <p>
  * Note that a specific charset should be specified whenever possible. Relying on the platform default means that the
@@ -112,7 +112,7 @@ import org.apache.commons.io.function.Uncheck;
  * {@link SecurityException} are not documented in the Javadoc.
  * </p>
  * <p>
- * Provenance: Excalibur, Alexandria, Commons-Utils
+ * Provenance: Excalibur, Alexandria, Commons-Utils.
  * </p>
  */
 public class FileUtils {
@@ -194,12 +194,26 @@ public class FileUtils {
     /**
      * The number of bytes in a zettabyte.
      */
-    public static final BigInteger ONE_ZB = BigInteger.valueOf(ONE_KB).multiply(BigInteger.valueOf(ONE_EB));
+    public static final BigInteger ONE_ZB = ONE_KB_BI.multiply(ONE_EB_BI);
 
     /**
      * The number of bytes in a yottabyte.
      */
     public static final BigInteger ONE_YB = ONE_KB_BI.multiply(ONE_ZB);
+
+    /**
+     * The number of bytes in a ronnabyte.
+     *
+     * @since 2.21.0
+     */
+    public static final BigInteger ONE_RB = ONE_KB_BI.multiply(ONE_YB);
+
+    /**
+     * The number of bytes in a quettabyte.
+     *
+     * @since 2.21.0
+     */
+    public static final BigInteger ONE_QB = ONE_KB_BI.multiply(ONE_RB);
 
     /**
      * An empty array of type {@link File}.
@@ -216,8 +230,8 @@ public class FileUtils {
      * Similarly for the 1MB and 1KB boundaries.
      * </p>
      *
-     * @param size the number of bytes
-     * @return a human-readable display value (includes units - EB, PB, TB, GB, MB, KB or bytes)
+     * @param size the number of bytes.
+     * @return a human-readable display value (includes units - QB, RB, YB, ZB, EB, PB, TB, GB, MB, KB or bytes).
      * @throws NullPointerException if the given {@link BigInteger} is {@code null}.
      * @see <a href="https://issues.apache.org/jira/browse/IO-226">IO-226 - should the rounding be changed?</a>
      * @since 2.4
@@ -226,8 +240,15 @@ public class FileUtils {
     public static String byteCountToDisplaySize(final BigInteger size) {
         Objects.requireNonNull(size, "size");
         final String displaySize;
-
-        if (size.divide(ONE_EB_BI).compareTo(BigInteger.ZERO) > 0) {
+        if (size.divide(ONE_QB).compareTo(BigInteger.ZERO) > 0) {
+            displaySize = size.divide(ONE_QB) + " QB";
+        } else if (size.divide(ONE_RB).compareTo(BigInteger.ZERO) > 0) {
+            displaySize = size.divide(ONE_RB) + " RB";
+        } else if (size.divide(ONE_YB).compareTo(BigInteger.ZERO) > 0) {
+            displaySize = size.divide(ONE_YB) + " YB";
+        } else if (size.divide(ONE_ZB).compareTo(BigInteger.ZERO) > 0) {
+            displaySize = size.divide(ONE_ZB) + " ZB";
+        } else if (size.divide(ONE_EB_BI).compareTo(BigInteger.ZERO) > 0) {
             displaySize = size.divide(ONE_EB_BI) + " EB";
         } else if (size.divide(ONE_PB_BI).compareTo(BigInteger.ZERO) > 0) {
             displaySize = size.divide(ONE_PB_BI) + " PB";
@@ -255,8 +276,8 @@ public class FileUtils {
      * Similarly for the 1MB and 1KB boundaries.
      * </p>
      *
-     * @param size the number of bytes
-     * @return a human-readable display value (includes units - EB, PB, TB, GB, MB, KB or bytes)
+     * @param size the number of bytes.
+     * @return a human-readable display value (includes units - EB, PB, TB, GB, MB, KB or bytes).
      * @see <a href="https://issues.apache.org/jira/browse/IO-226">IO-226 - should the rounding be changed?</a>
      */
     // See https://issues.apache.org/jira/browse/IO-226 - should the rounding be changed?
@@ -274,8 +295,8 @@ public class FileUtils {
      * Similarly for the 1MB and 1KB boundaries.
      * </p>
      *
-     * @param size the number of bytes
-     * @return a human-readable display value (includes units - EB, PB, TB, GB, MB, KB or bytes)
+     * @param size the number of bytes.
+     * @return a human-readable display value (includes units - EB, PB, TB, GB, MB, KB or bytes).
      * @see <a href="https://issues.apache.org/jira/browse/IO-226">IO-226 - should the rounding be changed?</a>
      * @since 2.12.0
      */
@@ -336,11 +357,11 @@ public class FileUtils {
      *
      * @param file the file to checksum, must not be {@code null}
      * @param checksum the checksum object to be used, must not be {@code null}
-     * @return the checksum specified, updated with the content of the file
+     * @return the checksum specified, updated with the content of the file.
      * @throws NullPointerException if the given {@link File} is {@code null}.
      * @throws NullPointerException if the given {@link Checksum} is {@code null}.
      * @throws IllegalArgumentException if the given {@link File} is not a file.
-     * @throws FileNotFoundException if the file does not exist
+     * @throws FileNotFoundException if the file does not exist.
      * @throws IOException if an IO error occurs reading the file.
      * @since 1.3
      */
@@ -358,7 +379,7 @@ public class FileUtils {
      * The value of the checksum is returned.
      *
      * @param file the file to checksum, must not be {@code null}
-     * @return the checksum value
+     * @return the checksum value.
      * @throws NullPointerException if the {@code file} is {@code null}.
      * @throws IllegalArgumentException if the {@code file} does not exist or is not a file.
      * @throws IOException              if an IO error occurs reading the file.
@@ -371,7 +392,7 @@ public class FileUtils {
     /**
      * Cleans a directory without deleting it.
      *
-     * @param directory directory to clean
+     * @param directory directory to clean.
      * @throws NullPointerException if the given {@link File} is {@code null}.
      * @throws IllegalArgumentException if the {@code directory} does not exist or is not a directory.
      * @throws IOException if an I/O error occurs.
@@ -401,9 +422,9 @@ public class FileUtils {
      * resorting to byte-by-byte comparison of the contents.
      * </p>
      *
-     * @param file1 the first file
-     * @param file2 the second file
-     * @return true if the content of the files are equal or they both don't exist, false otherwise
+     * @param file1 the first file.
+     * @param file2 the second file.
+     * @return true if the content of the files are equal or they both don't exist, false otherwise.
      * @throws IllegalArgumentException when an input is not a file.
      * @throws IOException If an I/O error occurs.
      * @see PathUtils#fileContentEquals(Path,Path)
@@ -443,12 +464,12 @@ public class FileUtils {
      * before resorting to line-by-line comparison of the contents.
      * </p>
      *
-     * @param file1       the first file
-     * @param file2       the second file
+     * @param file1       the first file.
+     * @param file2       the second file.
      * @param charsetName the name of the requested charset.
-     *                    May be null, in which case the platform default is used
+     *                    May be null, in which case the platform default is used.
      * @return true if the content of the files are equal or neither exists,
-     * false otherwise
+     * false otherwise.
      * @throws IllegalArgumentException when an input is not a file.
      * @throws IOException in case of an I/O error.
      * @throws UnsupportedCharsetException If the named charset is unavailable (unchecked exception).
@@ -488,7 +509,7 @@ public class FileUtils {
      * representation. This is to account for the difference between
      * File.listFiles() and FileUtils.listFiles().
      *
-     * @param files a Collection containing {@link File} instances
+     * @param files a Collection containing {@link File} instances.
      * @return an array of {@link File}
      */
     public static File[] convertFileCollectionToFileArray(final Collection<File> files) {
@@ -524,9 +545,9 @@ public class FileUtils {
      * @param destDir the new directory, must not be {@code null}.
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws IllegalArgumentException if {@code srcDir} exists but is not a directory,
-     *     the source and the destination directory are the same
+     *     the source and the destination directory are the same.
      * @throws FileNotFoundException if the source does not exist.
-     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed
+     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed.
      * @since 1.1
      */
     public static void copyDirectory(final File srcDir, final File destDir) throws IOException {
@@ -552,9 +573,9 @@ public class FileUtils {
      * @param destDir the new directory, must not be {@code null}.
      * @param preserveFileDate true if the file date of the copy should be the same as the original.
      * @throws IllegalArgumentException if {@code srcDir} exists but is not a directory, or
-     *     the source and the destination directory are the same
+     *     the source and the destination directory are the same.
      * @throws FileNotFoundException if the source does not exist.
-     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed
+     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed.
      * @since 1.1
      */
     public static void copyDirectory(final File srcDir, final File destDir, final boolean preserveFileDate)
@@ -602,9 +623,9 @@ public class FileUtils {
      * @param filter the filter to apply, null means copy all directories and files should be the same as the original.
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws IllegalArgumentException if {@code srcDir} exists but is not a directory, or
-     *     the source and the destination directory are the same
+     *     the source and the destination directory are the same.
      * @throws FileNotFoundException if the source does not exist.
-     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed
+     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed.
      * @since 1.4
      */
     public static void copyDirectory(final File srcDir, final File destDir, final FileFilter filter)
@@ -654,7 +675,7 @@ public class FileUtils {
      * @param preserveFileDate true if the file date of the copy should be the same as the original.
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws IllegalArgumentException if {@code srcDir} exists but is not a directory,
-     *     the source and the destination directory are the same, or the destination is not writable
+     *     the source and the destination directory are the same, or the destination is not writable.
      * @throws FileNotFoundException if the source does not exist.
      * @throws IOException if an error occurs or setting the last-modified time didn't succeed.
      * @since 1.4
@@ -701,14 +722,14 @@ public class FileUtils {
      *
      * @param srcDir an existing directory to copy, must not be {@code null}
      * @param destDir the new directory, must not be {@code null}
-     * @param fileFilter the filter to apply, null means copy all directories and files
-     * @param preserveFileDate true if the file date of the copy should be the same as the original
+     * @param fileFilter the filter to apply, null means copy all directories and files.
+     * @param preserveFileDate true if the file date of the copy should be the same as the original.
      * @param copyOptions options specifying how the copy should be done, for example {@link StandardCopyOption}.
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws IllegalArgumentException if {@code srcDir} exists but is not a directory, or
-     *     the source and the destination directory are the same
+     *     the source and the destination directory are the same.
      * @throws FileNotFoundException if the source does not exist.
-     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed
+     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed.
      * @since 2.8.0
      */
     public static void copyDirectory(final File srcDir, final File destDir, final FileFilter fileFilter, final boolean preserveFileDate,
@@ -754,7 +775,7 @@ public class FileUtils {
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws IllegalArgumentException if the source or destination is invalid.
      * @throws FileNotFoundException if the source does not exist.
-     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed
+     * @throws IOException if an error occurs, the destination is not writable, or setting the last-modified time didn't succeed.
      * @since 1.2
      */
     public static void copyDirectoryToDirectory(final File sourceDir, final File destinationDir) throws IOException {
@@ -810,7 +831,7 @@ public class FileUtils {
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws IOException if source or destination is invalid.
      * @throws IOException if an error occurs or setting the last-modified time didn't succeed.
-     * @throws IOException if the output file length is not the same as the input file length after the copy completes
+     * @throws IOException if the output file length is not the same as the input file length after the copy completes.
      * @see #copyFile(File, File, boolean, CopyOption...)
      */
     public static void copyFile(final File srcFile, final File destFile, final boolean preserveFileDate) throws IOException {
@@ -843,10 +864,10 @@ public class FileUtils {
      * @param copyOptions options specifying how the copy should be done, for example {@link StandardCopyOption}.
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws FileNotFoundException if the source does not exist.
-     * @throws IllegalArgumentException if {@code srcFile} or {@code destFile} is not a file
+     * @throws IllegalArgumentException if {@code srcFile} or {@code destFile} is not a file.
      * @throws IOException if the output file length is not the same as the input file length after the copy completes.
      * @throws IOException if an I/O error occurs, setting the last-modified time didn't succeed,
-     *     or the destination is not writable
+     *     or the destination is not writable.
      * @see #copyFileToDirectory(File, File, boolean)
      * @since 2.8.0
      */
@@ -896,7 +917,7 @@ public class FileUtils {
      *
      * @param input  the {@link File} to read.
      * @param output the {@link OutputStream} to write.
-     * @return the number of bytes copied
+     * @return the number of bytes copied.
      * @throws NullPointerException if the File is {@code null}.
      * @throws NullPointerException if the OutputStream is {@code null}.
      * @throws IOException          if an I/O error occurs.
@@ -974,13 +995,13 @@ public class FileUtils {
      * See {@link #copyToFile(InputStream, File)} for a method that does not close the input stream.
      * </p>
      *
-     * @param source      the {@link InputStream} to copy bytes from, must not be {@code null}, will be closed
+     * @param source      the {@link InputStream} to copy bytes from, must not be {@code null}, will be closed.
      * @param destination the non-directory {@link File} to write bytes to
      *                    (possibly overwriting), must not be {@code null}
-     * @throws IOException if {@code destination} is a directory
-     * @throws IOException if {@code destination} cannot be written
-     * @throws IOException if {@code destination} needs creating but can't be
-     * @throws IOException if an IO error occurs during copying
+     * @throws IOException if {@code destination} is a directory.
+     * @throws IOException if {@code destination} cannot be written.
+     * @throws IOException if {@code destination} needs creating but can't be.
+     * @throws IOException if an IO error occurs during copying.
      * @since 2.0
      */
     public static void copyInputStreamToFile(final InputStream source, final File destination) throws IOException {
@@ -1095,11 +1116,11 @@ public class FileUtils {
      * @param source      the {@link URL} to copy bytes from, must not be {@code null}
      * @param destination the non-directory {@link File} to write bytes to
      *                    (possibly overwriting), must not be {@code null}
-     * @throws IOException if {@code source} URL cannot be opened
-     * @throws IOException if {@code destination} is a directory
-     * @throws IOException if {@code destination} cannot be written
-     * @throws IOException if {@code destination} needs creating but can't be
-     * @throws IOException if an IO error occurs during copying
+     * @throws IOException if {@code source} URL cannot be opened.
+     * @throws IOException if {@code destination} is a directory.
+     * @throws IOException if {@code destination} cannot be written.
+     * @throws IOException if {@code destination} needs creating but can't be.
+     * @throws IOException if an IO error occurs during copying.
      */
     public static void copyURLToFile(final URL source, final File destination) throws IOException {
         final Path path = destination.toPath();
@@ -1119,11 +1140,11 @@ public class FileUtils {
      *        be established to the {@code source}
      * @param readTimeoutMillis the number of milliseconds until this method will time out if no data could be read from
      *        the {@code source}
-     * @throws IOException if {@code source} URL cannot be opened
-     * @throws IOException if {@code destination} is a directory
-     * @throws IOException if {@code destination} cannot be written
-     * @throws IOException if {@code destination} needs creating but can't be
-     * @throws IOException if an IO error occurs during copying
+     * @throws IOException if {@code source} URL cannot be opened.
+     * @throws IOException if {@code destination} is a directory.
+     * @throws IOException if {@code destination} cannot be written.
+     * @throws IOException if {@code destination} needs creating but can't be.
+     * @throws IOException if an IO error occurs during copying.
      * @since 2.0
      */
     public static void copyURLToFile(final URL source, final File destination, final int connectionTimeoutMillis, final int readTimeoutMillis)
@@ -1214,7 +1235,7 @@ public class FileUtils {
      *
      * @param file The file to delete.
      * @return the given file.
-     * @throws NullPointerException     if the parameter is {@code null}
+     * @throws NullPointerException     if the parameter is {@code null}.
      * @throws IOException              if the file cannot be deleted.
      * @see File#delete()
      * @since 2.9.0
@@ -1228,10 +1249,10 @@ public class FileUtils {
     /**
      * Deletes a directory recursively.
      *
-     * @param directory directory to delete
-     * @throws IOException              in case deletion is unsuccessful
-     * @throws NullPointerException     if the parameter is {@code null}
-     * @throws IllegalArgumentException if {@code directory} is not a directory
+     * @param directory directory to delete.
+     * @throws IOException              in case deletion is unsuccessful.
+     * @throws NullPointerException     if the parameter is {@code null}.
+     * @throws IllegalArgumentException if {@code directory} is not a directory.
      */
     public static void deleteDirectory(final File directory) throws IOException {
         Objects.requireNonNull(directory, "directory");
@@ -1248,8 +1269,8 @@ public class FileUtils {
      * Requests a directory for deletion recursively when the virtual machine terminates.
      *
      * @param directory directory to delete, must not be {@code null}
-     * @throws NullPointerException if the directory is {@code null}
-     * @throws IOException          in case deletion is unsuccessful
+     * @throws NullPointerException if the directory is {@code null}.
+     * @throws IOException          in case deletion is unsuccessful.
      */
     private static void deleteDirectoryOnExit(final File directory) throws IOException {
         if (!directory.exists()) {
@@ -1271,9 +1292,9 @@ public class FileUtils {
      * <li>No exceptions are thrown when a file or directory cannot be deleted.</li>
      * </ul>
      *
-     * @param file file or directory to delete, can be {@code null}
+     * @param file file or directory to delete, can be {@code null}.
      * @return {@code true} if the file or directory was deleted, otherwise
-     * {@code false}
+     * {@code false}.
      * @since 1.4
      */
     public static boolean deleteQuietly(final File file) {
@@ -1339,7 +1360,7 @@ public class FileUtils {
      * @param preserveDirDate preserve the directories last modified dates.
      * @param copyOptions options specifying how the copy should be done, see {@link StandardCopyOption}.
      * @throws IOException if the directory was not created along with all its parent directories.
-     * @throws IllegalArgumentException if {@code destDir} is not writable
+     * @throws IllegalArgumentException if {@code destDir} is not writable.
      * @throws SecurityException See {@link File#mkdirs()}.
      */
     private static void doCopyDirectory(final File srcDir, final File destDir, final FileFilter fileFilter, final List<String> exclusionList,
@@ -1519,9 +1540,9 @@ public class FileUtils {
     }
 
     /**
-     * Gets a {@link File} representing the system temporary directory.
+     * Gets a {@link File} representing the system temporary directory based on the Java system property {@code java.io.tmpdir}.
      *
-     * @return the system temporary directory as a File
+     * @return the system temporary directory as a File.
      * @since 2.0
      */
     public static File getTempDirectory() {
@@ -1529,14 +1550,13 @@ public class FileUtils {
     }
 
     /**
-     * Getsv the path to the system temporary directory.
+     * Gets the path to the system temporary directory.
+     * <p>
+     * WARNING: This method reads the Java system property {@code java.io.tmpdir}, which may or may not have a trailing file separator. This can affect code
+     * that uses String processing to manipulate pathnames rather than the standard library methods in classes such as {@link File}.
+     * </p>
      *
-     * WARNING: this method relies on the Java system property 'java.io.tmpdir'
-     * which may or may not have a trailing file separator.
-     * This can affect code that uses String processing to manipulate pathnames rather
-     * than the standard libary methods in classes such as {@link File}
-     *
-     * @return the path to the system temporary directory as a String
+     * @return the path to the system temporary directory as a String.
      * @since 2.0
      */
     public static String getTempDirectoryPath() {
@@ -1544,7 +1564,7 @@ public class FileUtils {
     }
 
     /**
-     * Gets a {@link File} representing the user's home directory.
+     * Gets a {@link File} representing the user's home directory based on the Java system property {@code user.home}.
      *
      * @return the user's home directory.
      * @since 2.0
@@ -1554,7 +1574,7 @@ public class FileUtils {
     }
 
     /**
-     * Gets the path to the user's home directory.
+     * Gets the path to the user's home directory based on the Java system property {@code user.home}.
      *
      * @return the path to the user's home directory.
      * @since 2.0
@@ -1568,7 +1588,7 @@ public class FileUtils {
      * null-safe delegate to {@link Files#isDirectory(Path path, LinkOption... options)}.
      *
      * @param   file the path to the file.
-     * @param   options options indicating how symbolic links are handled
+     * @param   options options indicating how symbolic links are handled.
      * @return  {@code true} if the file is a directory; {@code false} if
      *          the path is null, the file does not exist, is not a directory, or it cannot
      *          be determined if the file is a directory or not.
@@ -1611,7 +1631,7 @@ public class FileUtils {
      * @param chronoLocalDate the date reference.
      * @return true if the {@link File} exists and has been modified after the given
      * {@link ChronoLocalDate} at the current time.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @throws NullPointerException if the file or local date is {@code null}.
      * @since 2.8.0
      */
@@ -1635,7 +1655,7 @@ public class FileUtils {
      * @param localTime       the time reference.
      * @return true if the {@link File} exists and has been modified after the given
      * {@link ChronoLocalDate} at the given time.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @throws NullPointerException if the file, local date or zone ID is {@code null}.
      * @since 2.8.0
      */
@@ -1649,13 +1669,13 @@ public class FileUtils {
      * Tests if the specified {@link File} is newer than the specified {@link ChronoLocalDate} at the specified
      * {@link OffsetTime}.
      *
-     * @param file the {@link File} of which the modification date must be compared
-     * @param chronoLocalDate the date reference
-     * @param offsetTime the time reference
+     * @param file the {@link File} of which the modification date must be compared.
+     * @param chronoLocalDate the date reference.
+     * @param offsetTime the time reference.
      * @return true if the {@link File} exists and has been modified after the given {@link ChronoLocalDate} at the given
      *         {@link OffsetTime}.
-     * @throws UncheckedIOException if an I/O error occurs
-     * @throws NullPointerException if the file, local date or zone ID is {@code null}
+     * @throws UncheckedIOException if an I/O error occurs.
+     * @throws NullPointerException if the file, local date or zone ID is {@code null}.
      * @since 2.12.0
      */
     public static boolean isFileNewer(final File file, final ChronoLocalDate chronoLocalDate, final OffsetTime offsetTime) {
@@ -1679,7 +1699,7 @@ public class FileUtils {
      * @param chronoLocalDateTime the date reference.
      * @return true if the {@link File} exists and has been modified after the given
      * {@link ChronoLocalDateTime} at the system-default time zone.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @throws NullPointerException if the file or local date time is {@code null}.
      * @since 2.8.0
      */
@@ -1696,7 +1716,7 @@ public class FileUtils {
      * @param zoneId              the time zone.
      * @return true if the {@link File} exists and has been modified after the given
      * {@link ChronoLocalDateTime} at the given {@link ZoneId}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @throws NullPointerException if the file, local date time or zone ID is {@code null}.
      * @since 2.8.0
      */
@@ -1714,7 +1734,7 @@ public class FileUtils {
      * @return true if the {@link File} exists and has been modified after the given
      * {@link ChronoZonedDateTime}.
      * @throws NullPointerException if the file or zoned date time is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @since 2.8.0
      */
     public static boolean isFileNewer(final File file, final ChronoZonedDateTime<?> chronoZonedDateTime) {
@@ -1730,7 +1750,7 @@ public class FileUtils {
      * @param date the date reference.
      * @return true if the {@link File} exists and has been modified
      * after the given {@link Date}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @throws NullPointerException if the file or date is {@code null}.
      */
     public static boolean isFileNewer(final File file, final Date date) {
@@ -1774,7 +1794,7 @@ public class FileUtils {
      * @param instant the date reference.
      * @return true if the {@link File} exists and has been modified after the given {@link Instant}.
      * @throws NullPointerException if the file or instant is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @since 2.8.0
      */
     public static boolean isFileNewer(final File file, final Instant instant) {
@@ -1789,7 +1809,7 @@ public class FileUtils {
      * @param timeMillis the time reference measured in milliseconds since the
      *                   epoch (00:00:00 GMT, January 1, 1970).
      * @return true if the {@link File} exists and has been modified after the given time reference.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @throws NullPointerException if the file is {@code null}.
      */
     public static boolean isFileNewer(final File file, final long timeMillis) {
@@ -1800,11 +1820,11 @@ public class FileUtils {
     /**
      * Tests if the specified {@link File} is newer than the specified {@link OffsetDateTime}.
      *
-     * @param file the {@link File} of which the modification date must be compared
-     * @param offsetDateTime the date reference
+     * @param file the {@link File} of which the modification date must be compared.
+     * @param offsetDateTime the date reference.
      * @return true if the {@link File} exists and has been modified before the given {@link OffsetDateTime}.
-     * @throws UncheckedIOException if an I/O error occurs
-     * @throws NullPointerException if the file or zoned date time is {@code null}
+     * @throws UncheckedIOException if an I/O error occurs.
+     * @throws NullPointerException if the file or zoned date time is {@code null}.
      * @since 2.12.0
      */
     public static boolean isFileNewer(final File file, final OffsetDateTime offsetDateTime) {
@@ -1829,7 +1849,7 @@ public class FileUtils {
      * @return true if the {@link File} exists and has been modified before the given
      * {@link ChronoLocalDate} at the current time.
      * @throws NullPointerException if the file or local date is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @see ZoneId#systemDefault()
      * @see LocalTime#now()
      * @since 2.8.0
@@ -1854,7 +1874,7 @@ public class FileUtils {
      * @param localTime       the time reference.
      * @return true if the {@link File} exists and has been modified before the
      * given {@link ChronoLocalDate} at the specified time.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @throws NullPointerException if the file, local date or local time is {@code null}.
      * @see ZoneId#systemDefault()
      * @since 2.8.0
@@ -1869,13 +1889,13 @@ public class FileUtils {
      * Tests if the specified {@link File} is older than the specified {@link ChronoLocalDate} at the specified
      * {@link OffsetTime}.
      *
-     * @param file the {@link File} of which the modification date must be compared
-     * @param chronoLocalDate the date reference
-     * @param offsetTime the time reference
+     * @param file the {@link File} of which the modification date must be compared.
+     * @param chronoLocalDate the date reference.
+     * @param offsetTime the time reference.
      * @return true if the {@link File} exists and has been modified after the given {@link ChronoLocalDate} at the given
      *         {@link OffsetTime}.
-     * @throws NullPointerException if the file, local date or zone ID is {@code null}
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws NullPointerException if the file, local date or zone ID is {@code null}.
+     * @throws UncheckedIOException if an I/O error occurs.
      * @since 2.12.0
      */
     public static boolean isFileOlder(final File file, final ChronoLocalDate chronoLocalDate, final OffsetTime offsetTime) {
@@ -1900,7 +1920,7 @@ public class FileUtils {
      * @return true if the {@link File} exists and has been modified before the given
      * {@link ChronoLocalDateTime} at the system-default time zone.
      * @throws NullPointerException if the file or local date time is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @see ZoneId#systemDefault()
      * @since 2.8.0
      */
@@ -1918,7 +1938,7 @@ public class FileUtils {
      * @return true if the {@link File} exists and has been modified before the given
      * {@link ChronoLocalDateTime} at the given {@link ZoneId}.
      * @throws NullPointerException if the file, local date time or zone ID is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @since 2.8.0
      */
     public static boolean isFileOlder(final File file, final ChronoLocalDateTime<?> chronoLocalDateTime, final ZoneId zoneId) {
@@ -1935,7 +1955,7 @@ public class FileUtils {
      * @return true if the {@link File} exists and has been modified before the given
      * {@link ChronoZonedDateTime}.
      * @throws NullPointerException if the file or zoned date time is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      * @since 2.8.0
      */
     public static boolean isFileOlder(final File file, final ChronoZonedDateTime<?> chronoZonedDateTime) {
@@ -1950,7 +1970,7 @@ public class FileUtils {
      * @param date the date reference.
      * @return true if the {@link File} exists and has been modified before the given {@link Date}.
      * @throws NullPointerException if the file or date is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      */
     public static boolean isFileOlder(final File file, final Date date) {
         Objects.requireNonNull(date, "date");
@@ -1965,7 +1985,7 @@ public class FileUtils {
      * @return true if the {@link File} exists and has been modified before the reference {@link File}.
      * @throws NullPointerException if the file or reference file is {@code null}.
      * @throws FileNotFoundException if the reference file doesn't exist.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      */
     public static boolean isFileOlder(final File file, final File reference) throws FileNotFoundException {
         return Uncheck.getAsBoolean(() -> PathUtils.isOlder(file.toPath(), reference.toPath()));
@@ -2008,7 +2028,7 @@ public class FileUtils {
      *                   epoch (00:00:00 GMT, January 1, 1970).
      * @return true if the {@link File} exists and has been modified before the given time reference.
      * @throws NullPointerException if the file is {@code null}.
-     * @throws UncheckedIOException if an I/O error occurs
+     * @throws UncheckedIOException if an I/O error occurs.
      */
     public static boolean isFileOlder(final File file, final long timeMillis) {
         Objects.requireNonNull(file, PROTOCOL_FILE);
@@ -2018,8 +2038,8 @@ public class FileUtils {
     /**
      * Tests if the specified {@link File} is older than the specified {@link OffsetDateTime}.
      *
-     * @param file the {@link File} of which the modification date must be compared
-     * @param offsetDateTime the date reference
+     * @param file the {@link File} of which the modification date must be compared.
+     * @param offsetDateTime the date reference.
      * @return true if the {@link File} exists and has been modified before the given {@link OffsetDateTime}.
      * @throws NullPointerException if the file or zoned date time is {@code null}
      * @since 2.12.0
@@ -2044,7 +2064,7 @@ public class FileUtils {
      * null-safe delegate to {@link Files#isRegularFile(Path path, LinkOption... options)}.
      *
      * @param   file the path to the file.
-     * @param   options options indicating how symbolic links are handled
+     * @param   options options indicating how symbolic links are handled.
      * @return  {@code true} if the file is a regular file; {@code false} if
      *          the path is null, the file does not exist, is not a regular file, or it cannot
      *          be determined if the file is a regular file or not.
@@ -2082,12 +2102,12 @@ public class FileUtils {
      * All files found are filtered by an IOFileFilter.
      * </p>
      *
-     * @param directory  the directory to search in
+     * @param directory  The directory to search.
      * @param fileFilter filter to apply when finding files.
      * @param dirFilter  optional filter to apply when finding subdirectories.
      *                   If this parameter is {@code null}, subdirectories will not be included in the
      *                   search. Use TrueFileFilter.INSTANCE to match all directories.
-     * @return an iterator of {@link File} for the matching files
+     * @return an iterator of {@link File} for the matching files.
      * @see org.apache.commons.io.filefilter.FileFilterUtils
      * @see org.apache.commons.io.filefilter.NameFileFilter
      * @since 1.2
@@ -2103,11 +2123,11 @@ public class FileUtils {
      * The resulting iterator MUST be consumed in its entirety in order to close its underlying stream.
      * </p>
      *
-     * @param directory  the directory to search in
-     * @param extensions an array of extensions, for example, {"java","xml"}. If this
+     * @param directory  The directory to search.
+     * @param extensions an array of extensions, for example, <code>{"java", "xml"}</code>. If this
      *                   parameter is {@code null}, all files are returned.
-     * @param recursive  if true all subdirectories are searched as well
-     * @return an iterator of {@link File} with the matching files
+     * @param recursive  if true all subdirectories are searched as well.
+     * @return an iterator of {@link File} with the matching files.
      * @since 1.2
      */
     public static Iterator<File> iterateFiles(final File directory, final String[] extensions, final boolean recursive) {
@@ -2127,12 +2147,12 @@ public class FileUtils {
      * The resulting iterator includes the subdirectories themselves.
      * </p>
      *
-     * @param directory  the directory to search in
+     * @param directory  The directory to search.
      * @param fileFilter filter to apply when finding files.
      * @param dirFilter  optional filter to apply when finding subdirectories.
      *                   If this parameter is {@code null}, subdirectories will not be included in the
      *                   search. Use TrueFileFilter.INSTANCE to match all directories.
-     * @return an iterator of {@link File} for the matching files
+     * @return an iterator of {@link File} for the matching files.
      * @see org.apache.commons.io.filefilter.FileFilterUtils
      * @see org.apache.commons.io.filefilter.NameFileFilter
      * @since 2.2
@@ -2213,8 +2233,8 @@ public class FileUtils {
     /**
      * Returns an Iterator for the lines in a {@link File} using the default encoding for the VM.
      *
-     * @param file the file to open for input, must not be {@code null}
-     * @return an Iterator of the lines in the file, never {@code null}
+     * @param file the file to open for input, must not be {@code null}.
+     * @return an Iterator of the lines in the file, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws FileNotFoundException if the file does not exist, is a directory rather than a regular file, or for some
      *         other reason cannot be opened for reading.
@@ -2242,7 +2262,7 @@ public class FileUtils {
      * try {
      *   while (it.hasNext()) {
      *     String line = it.nextLine();
-     *     /// do something with line
+     *     // do something with line
      *   }
      * } finally {
      *   LineIterator.closeQuietly(iterator);
@@ -2253,8 +2273,8 @@ public class FileUtils {
      * underlying stream is closed.
      * </p>
      *
-     * @param file     the file to open for input, must not be {@code null}
-     * @param charsetName the name of the requested charset, {@code null} means platform default
+     * @param file     the file to open for input, must not be {@code null}.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
      * @return a LineIterator for lines in the file, never {@code null}; MUST be closed by the caller.
      * @throws NullPointerException if file is {@code null}.
      * @throws FileNotFoundException if the file does not exist, is a directory rather than a regular file, or for some
@@ -2269,7 +2289,7 @@ public class FileUtils {
             inputStream = Files.newInputStream(file.toPath());
             return IOUtils.lineIterator(inputStream, charsetName);
         } catch (final IOException | RuntimeException ex) {
-            IOUtils.closeQuietly(inputStream, ex::addSuppressed);
+            IOUtils.closeQuietlySuppress(inputStream, ex);
             throw ex;
         }
     }
@@ -2328,7 +2348,7 @@ public class FileUtils {
      * </p>
      * <p>
      * An example: If you want to search through all directories called
-     * "temp" you pass in {@code FileFilterUtils.NameFileFilter("temp")}
+     * "temp" you pass in {@code FileFilterUtils.NameFileFilter("temp")}.
      * </p>
      * <p>
      * Another common usage of this method is find files in a directory
@@ -2336,13 +2356,13 @@ public class FileUtils {
      * in {@code FileFilterUtils.makeCVSAware(null)}.
      * </p>
      *
-     * @param directory  the directory to search in
+     * @param directory  The directory to search.
      * @param fileFilter filter to apply when finding files. Must not be {@code null},
      *                   use {@link TrueFileFilter#INSTANCE} to match all files in selected directories.
      * @param dirFilter  optional filter to apply when finding subdirectories.
      *                   If this parameter is {@code null}, subdirectories will not be included in the
      *                   search. Use {@link TrueFileFilter#INSTANCE} to match all directories.
-     * @return a collection of {@link File} with the matching files
+     * @return a collection of {@link File} with the matching files.
      * @see org.apache.commons.io.filefilter.FileFilterUtils
      * @see org.apache.commons.io.filefilter.NameFileFilter
      */
@@ -2359,9 +2379,10 @@ public class FileUtils {
      * @param files The list to add found Files, not null.
      * @param recursive Whether or not to recurse into subdirectories.
      * @param filter How to filter files, not null.
+     * @return The given list.
      */
     @SuppressWarnings("null")
-    private static void listFiles(final File directory, final List<File> files, final boolean recursive, final FilenameFilter filter) {
+    private static List<File> listFiles(final File directory, final List<File> files, final boolean recursive, final FilenameFilter filter) {
         final File[] listFiles = directory.listFiles();
         if (listFiles != null) {
             // Only allocate if you must.
@@ -2377,24 +2398,21 @@ public class FileUtils {
                 dirs.forEach(d -> listFiles(d, files, true, filter));
             }
         }
+        return files;
     }
 
     /**
      * Lists files within a given directory (and optionally its subdirectories)
      * which match an array of extensions.
      *
-     * @param directory  the directory to search in
-     * @param extensions an array of extensions, for example, {"java","xml"}. If this
+     * @param directory  The directory to search.
+     * @param extensions an array of extensions, for example, <code>{"java", "xml"}</code>. If this
      *                   parameter is {@code null}, all files are returned.
-     * @param recursive  if true all subdirectories are searched as well
-     * @return a collection of {@link File} with the matching files
+     * @param recursive  if true all subdirectories are searched as well.
+     * @return a collection of {@link File} with the matching files.
      */
     public static Collection<File> listFiles(final File directory, final String[] extensions, final boolean recursive) {
-        // IO-856: Don't use NIO to path walk, allocate as little as possible while traversing.
-        final List<File> files = new ArrayList<>();
-        final FilenameFilter filter = extensions != null ? toSuffixFileFilter(extensions) : TrueFileFilter.INSTANCE;
-        listFiles(directory, files, recursive, filter);
-        return files;
+        return listFiles(directory, new ArrayList<>(), recursive, extensions != null ? toSuffixFileFilter(extensions) : TrueFileFilter.INSTANCE);
     }
 
     /**
@@ -2405,12 +2423,12 @@ public class FileUtils {
      * any subdirectories that match the directory filter.
      * </p>
      *
-     * @param directory  the directory to search in
+     * @param directory  The directory to search.
      * @param fileFilter filter to apply when finding files.
      * @param dirFilter  optional filter to apply when finding subdirectories.
      *                   If this parameter is {@code null}, subdirectories will not be included in the
      *                   search. Use TrueFileFilter.INSTANCE to match all directories.
-     * @return a collection of {@link File} with the matching files
+     * @return a collection of {@link File} with the matching files.
      * @see org.apache.commons.io.FileUtils#listFiles
      * @see org.apache.commons.io.filefilter.FileFilterUtils
      * @see org.apache.commons.io.filefilter.NameFileFilter
@@ -2454,7 +2472,7 @@ public class FileUtils {
      * @param srcDir the directory to be moved.
      * @param destDir the destination directory.
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
-     * @throws IllegalArgumentException if {@code srcDir} exists but is not a directory
+     * @throws IllegalArgumentException if {@code srcDir} exists but is not a directory.
      * @throws FileNotFoundException if the source does not exist.
      * @throws IOException if an error occurs or setting the last-modified time didn't succeed.
      * @since 1.4
@@ -2522,7 +2540,7 @@ public class FileUtils {
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws FileExistsException if the destination file exists.
      * @throws FileNotFoundException if the source file does not exist.
-     * @throws IllegalArgumentException if {@code srcFile} is a directory
+     * @throws IllegalArgumentException if {@code srcFile} is a directory.
      * @throws IOException if an error occurs.
      * @since 1.4
      */
@@ -2542,7 +2560,7 @@ public class FileUtils {
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
      * @throws FileExistsException if the destination file exists.
      * @throws FileNotFoundException if the source file does not exist.
-     * @throws IllegalArgumentException if {@code srcFile} is a directory
+     * @throws IllegalArgumentException if {@code srcFile} is a directory.
      * @throws IOException if an error occurs or setting the last-modified time didn't succeed.
      * @since 2.9.0
      */
@@ -2568,7 +2586,7 @@ public class FileUtils {
      * </p>
      *
      * @param srcFile the file to be moved.
-     * @param destDir the directory to move the file into
+     * @param destDir the directory to move the file into.
      * @param createDestDir if {@code true} create the destination directory. If {@code false} throw an
      *        IOException if the destination directory does not already exist.
      * @throws NullPointerException if any of the given {@link File}s are {@code null}.
@@ -2578,7 +2596,7 @@ public class FileUtils {
      * @throws IOException if the directory was not created along with all its parent directories, if enabled.
      * @throws IOException if an error occurs or setting the last-modified time didn't succeed.
      * @throws SecurityException See {@link File#mkdirs()}.
-     * @throws IllegalArgumentException if {@code destDir} exists but is not a directory
+     * @throws IllegalArgumentException if {@code destDir} exists but is not a directory.
      * @since 1.4
      */
     public static void moveFileToDirectory(final File srcFile, final File destDir, final boolean createDestDir) throws IOException {
@@ -2645,8 +2663,8 @@ public class FileUtils {
      * directory. An exception is thrown if the file exists but cannot be read.
      * </p>
      *
-     * @param file the file to open for input, must not be {@code null}
-     * @return a new {@link FileInputStream} for the specified file
+     * @param file the file to open for input, must not be {@code null}.
+     * @return a new {@link FileInputStream} for the specified file.
      * @throws NullPointerException if file is {@code null}.
      * @throws FileNotFoundException if the file does not exist, is a directory rather than a regular file, or for some
      *         other reason cannot be opened for reading.
@@ -2673,10 +2691,10 @@ public class FileUtils {
      * An exception is thrown if the parent directory cannot be created.
      * </p>
      *
-     * @param file the file to open for output, must not be {@code null}
-     * @return a new {@link FileOutputStream} for the specified file
+     * @param file the file to open for output, must not be {@code null}.
+     * @return a new {@link FileOutputStream} for the specified file.
      * @throws NullPointerException if the file object is {@code null}.
-     * @throws IllegalArgumentException if the file object is a directory
+     * @throws IllegalArgumentException if the file object is a directory.
      * @throws IllegalArgumentException if the file is not writable.
      * @throws IOException if the directories could not be created.
      * @since 1.3
@@ -2700,13 +2718,13 @@ public class FileUtils {
      * An exception is thrown if the parent directory cannot be created.
      * </p>
      *
-     * @param file   the file to open for output, must not be {@code null}
+     * @param file   the file to open for output, must not be {@code null}.
      * @param append if {@code true}, then bytes will be added to the
-     *               end of the file rather than overwriting
-     * @return a new {@link FileOutputStream} for the specified file
+     *               end of the file rather than overwriting.
+     * @return a new {@link FileOutputStream} for the specified file.
      * @throws NullPointerException if the file object is {@code null}.
-     * @throws IllegalArgumentException if the file object is a directory
-     * @throws IOException if the directories could not be created, or the file is not writable
+     * @throws IllegalArgumentException if the file object is a directory.
+     * @throws IOException if the directories could not be created, or the file is not writable.
      * @since 2.1
      */
     public static FileOutputStream openOutputStream(final File file, final boolean append) throws IOException {
@@ -2723,8 +2741,8 @@ public class FileUtils {
      * Reads the contents of a file into a byte array.
      * The file is always closed.
      *
-     * @param file the file to read, must not be {@code null}
-     * @return the file contents, never {@code null}
+     * @param file the file to read, must not be {@code null}.
+     * @return the file contents, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws IOException if an I/O error occurs, including when the file does not exist, is a directory rather than a
      *         regular file, or for some other reason why the file cannot be opened for reading.
@@ -2736,16 +2754,16 @@ public class FileUtils {
     }
 
     /**
-     * Reads the contents of a file into a String using the virtual machine's {@link Charset#defaultCharset() default charset}. The
+     * Reads the contents of a file into a String using the virtual machine's {@linkplain Charset#defaultCharset() default charset}. The
      * file is always closed.
      *
-     * @param file the file to read, must not be {@code null}
-     * @return the file contents, never {@code null}
+     * @param file the file to read, must not be {@code null}.
+     * @return the file contents, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws IOException          if an I/O error occurs, including when the file does not exist, is a directory rather than a regular file, or for some other
      *                              reason why the file cannot be opened for reading.
      * @since 1.3.1
-     * @deprecated Use {@link #readFileToString(File, Charset)} instead (and specify the appropriate encoding)
+     * @deprecated Use {@link #readFileToString(File, Charset)} instead (and specify the appropriate encoding).
      */
     @Deprecated
     public static String readFileToString(final File file) throws IOException {
@@ -2756,9 +2774,9 @@ public class FileUtils {
      * Reads the contents of a file into a String.
      * The file is always closed.
      *
-     * @param file     the file to read, must not be {@code null}
-     * @param charsetName the name of the requested charset, {@code null} means platform default
-     * @return the file contents, never {@code null}
+     * @param file     the file to read, must not be {@code null}.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
+     * @return the file contents, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws IOException if an I/O error occurs, including when the file does not exist, is a directory rather than a
      *         regular file, or for some other reason why the file cannot be opened for reading.
@@ -2771,9 +2789,9 @@ public class FileUtils {
     /**
      * Reads the contents of a file into a String. The file is always closed.
      *
-     * @param file     the file to read, must not be {@code null}
-     * @param charsetName the name of the requested charset, {@code null} means platform default
-     * @return the file contents, never {@code null}
+     * @param file     the file to read, must not be {@code null}.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
+     * @return the file contents, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws IOException if an I/O error occurs, including when the file does not exist, is a directory rather than a
      *         regular file, or for some other reason why the file cannot be opened for reading.
@@ -2785,16 +2803,16 @@ public class FileUtils {
     }
 
     /**
-     * Reads the contents of a file line by line to a List of Strings using the virtual machine's {@link Charset#defaultCharset() default charset}.
+     * Reads the contents of a file line by line to a List of Strings using the virtual machine's {@linkplain Charset#defaultCharset() default charset}.
      * The file is always closed.
      *
-     * @param file the file to read, must not be {@code null}
-     * @return the list of Strings representing each line in the file, never {@code null}
+     * @param file the file to read, must not be {@code null}.
+     * @return the list of Strings representing each line in the file, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws IOException          if an I/O error occurs, including when the file does not exist, is a directory rather than a regular file, or for some other
      *                              reason why the file cannot be opened for reading.
      * @since 1.3
-     * @deprecated Use {@link #readLines(File, Charset)} instead (and specify the appropriate encoding)
+     * @deprecated Use {@link #readLines(File, Charset)} instead (and specify the appropriate encoding).
      */
     @Deprecated
     public static List<String> readLines(final File file) throws IOException {
@@ -2805,9 +2823,9 @@ public class FileUtils {
      * Reads the contents of a file line by line to a List of Strings.
      * The file is always closed.
      *
-     * @param file     the file to read, must not be {@code null}
-     * @param charset the charset to use, {@code null} means platform default
-     * @return the list of Strings representing each line in the file, never {@code null}
+     * @param file     the file to read, must not be {@code null}.
+     * @param charset the charset to use, {@code null} means platform default.
+     * @return the list of Strings representing each line in the file, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws IOException if an I/O error occurs, including when the file does not exist, is a directory rather than a
      *         regular file, or for some other reason why the file cannot be opened for reading.
@@ -2820,9 +2838,9 @@ public class FileUtils {
     /**
      * Reads the contents of a file line by line to a List of Strings. The file is always closed.
      *
-     * @param file     the file to read, must not be {@code null}
-     * @param charsetName the name of the requested charset, {@code null} means platform default
-     * @return the list of Strings representing each line in the file, never {@code null}
+     * @param file     the file to read, must not be {@code null}.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
+     * @return the list of Strings representing each line in the file, never {@code null}.
      * @throws NullPointerException if file is {@code null}.
      * @throws IOException if an I/O error occurs, including when the file does not exist, is a directory rather than a
      *         regular file, or for some other reason why the file cannot be opened for reading.
@@ -2861,7 +2879,7 @@ public class FileUtils {
      * @param directory The {@link File} to check.
      * @param name The parameter name to use in the exception message in case of null input or if the file is not a directory.
      * @throws NullPointerException if the given {@link File} is {@code null}.
-     * @throws FileNotFoundException if the given {@link File} does not exist
+     * @throws FileNotFoundException if the given {@link File} does not exist.
      * @throws IllegalArgumentException if the given {@link File} exists but is not a directory.
      */
     private static void requireDirectoryExists(final File directory, final String name) throws FileNotFoundException {
@@ -2894,8 +2912,7 @@ public class FileUtils {
      *
      * @param sourceFile The source file to query.
      * @param targetFile The target file or directory to set.
-     * @return {@code true} if and only if the operation succeeded;
-     *          {@code false} otherwise
+     * @return {@code true} if and only if the operation succeeded; {@code false} otherwise.
      * @throws NullPointerException if sourceFile is {@code null}.
      * @throws NullPointerException if targetFile is {@code null}.
      */
@@ -2977,7 +2994,7 @@ public class FileUtils {
      * @param directory directory to inspect, must not be {@code null}.
      * @return size of directory in bytes, 0 if directory is security restricted, a negative number when the real total
      * is greater than {@link Long#MAX_VALUE}.
-     * @throws IllegalArgumentException if the given {@link File} exists but is not a directory
+     * @throws IllegalArgumentException if the given {@link File} exists but is not a directory.
      * @throws NullPointerException if the directory is {@code null}.
      * @throws UncheckedIOException if an IO error occurs.
      */
@@ -2995,7 +3012,7 @@ public class FileUtils {
      *
      * @param directory directory to inspect, must not be {@code null}.
      * @return size of directory in bytes, 0 if directory is security restricted.
-     * @throws IllegalArgumentException if the given {@link File} exists but is not a directory
+     * @throws IllegalArgumentException if the given {@link File} exists but is not a directory.
      * @throws NullPointerException if the directory is {@code null}.
      * @throws UncheckedIOException if an IO error occurs.
      * @since 2.4
@@ -3017,9 +3034,9 @@ public class FileUtils {
      * closed stream causes a {@link IllegalStateException}.
      * </p>
      *
-     * @param directory  the directory to search in
-     * @param recursive  if true all subdirectories are searched as well
-     * @param extensions an array of extensions, for example, {"java","xml"}. If this parameter is {@code null}, all files are returned.
+     * @param directory  The directory to search.
+     * @param recursive  if true all subdirectories are searched as well.
+     * @param extensions an array of extensions, for example, <code>{"java", "xml"}</code>. If this parameter is {@code null}, all files are returned.
      * @return a Stream of {@link File} for matching files.
      * @throws IOException if an I/O error is thrown when accessing the starting file.
      * @since 2.9.0
@@ -3036,16 +3053,12 @@ public class FileUtils {
     /**
      * Converts from a {@link URL} to a {@link File}.
      * <p>
-     * Syntax such as {@code file:///my%20docs/file.txt} will be
-     * correctly decoded to {@code /my docs/file.txt}.
-     * UTF-8 is used to decode percent-encoded octets to characters.
-     * Additionally, malformed percent-encoded octets are handled leniently by
-     * passing them through literally.
+     * Syntax such as {@code file:///my%20docs/file.txt} will be correctly decoded to {@code /my docs/file.txt}. UTF-8 is used to decode percent-encoded octets
+     * to characters. Additionally, malformed percent-encoded octets are handled leniently by passing them through literally.
      * </p>
      *
-     * @param url the file URL to convert, {@code null} returns {@code null}
-     * @return the equivalent {@link File} object, or {@code null}
-     * if the URL's protocol is not {@code file}
+     * @param url the file URL to convert, {@code null} returns {@code null}.
+     * @return the equivalent {@link File} object, or {@code null} if the URL's protocol is not {@code file}.
      */
     public static File toFile(final URL url) {
         if (url == null || !isFileProtocol(url)) {
@@ -3058,22 +3071,17 @@ public class FileUtils {
     /**
      * Converts each of an array of {@link URL} to a {@link File}.
      * <p>
-     * Returns an array of the same size as the input.
-     * If the input is {@code null}, an empty array is returned.
-     * If the input contains {@code null}, the output array contains {@code null} at the same
-     * index.
+     * Returns an array of the same size as the input. If the input is {@code null}, an empty array is returned. If the input contains {@code null}, the output
+     * array contains {@code null} at the same index.
      * </p>
      * <p>
-     * This method will decode the URL.
-     * Syntax such as {@code file:///my%20docs/file.txt} will be
-     * correctly decoded to {@code /my docs/file.txt}.
+     * This method will decode the URL. Syntax such as {@code file:///my%20docs/file.txt} will be correctly decoded to {@code /my docs/file.txt}.
      * </p>
      *
-     * @param urls the file URLs to convert, {@code null} returns empty array
-     * @return a non-{@code null} array of Files matching the input, with a {@code null} item
-     * if there was a {@code null} at that index in the input array
-     * @throws IllegalArgumentException if any file is not a URL file
-     * @throws IllegalArgumentException if any file is incorrectly encoded
+     * @param urls the file URLs to convert, {@code null} returns empty array.
+     * @return a non-{@code null} array of Files matching the input, with a {@code null} item if there was a {@code null} at that index in the input array.
+     * @throws IllegalArgumentException if any file is not a URL file.
+     * @throws IllegalArgumentException if any file is incorrectly encoded.
      * @since 1.1
      */
     public static File[] toFiles(final URL... urls) {
@@ -3109,8 +3117,8 @@ public class FileUtils {
     /**
      * Converts whether or not to recurse into a recursion max depth.
      *
-     * @param recursive whether or not to recurse
-     * @return the recursion depth
+     * @param recursive whether or not to recurse.
+     * @return the recursion depth.
      */
     private static int toMaxDepth(final boolean recursive) {
         return recursive ? Integer.MAX_VALUE : 1;
@@ -3119,9 +3127,9 @@ public class FileUtils {
     /**
      * Converts an array of file extensions to suffixes.
      *
-     * @param extensions an array of extensions. Format: {"java", "xml"}
-     * @return an array of suffixes. Format: {".java", ".xml"}
-     * @throws NullPointerException if the parameter is null
+     * @param extensions an array of extensions, for example: {@code ["java", "xml"]}.
+     * @return an array of suffixes, for example: {@code [".java", ".xml"]}.
+     * @throws NullPointerException if the parameter is null.
      */
     private static String[] toSuffixes(final String... extensions) {
         return Stream.of(Objects.requireNonNull(extensions, "extensions")).map(s -> s.charAt(0) == '.' ? s : "." + s).toArray(String[]::new);
@@ -3150,10 +3158,10 @@ public class FileUtils {
      * Returns an array of the same size as the input.
      * </p>
      *
-     * @param files the files to convert, must not be {@code null}
-     * @return an array of URLs matching the input
-     * @throws IOException          if a file cannot be converted
-     * @throws NullPointerException if any argument is null
+     * @param files the files to convert, must not be {@code null}.
+     * @return an array of URLs matching the input.
+     * @throws IOException          if a file cannot be converted.
+     * @throws NullPointerException if any argument is null.
      */
     public static URL[] toURLs(final File... files) throws IOException {
         Objects.requireNonNull(files, "files");
@@ -3192,10 +3200,10 @@ public class FileUtils {
      * true up to the maximum time specified in seconds.
      * </p>
      *
-     * @param file    the file to check, must not be {@code null}
-     * @param seconds the maximum time in seconds to wait
-     * @return true if file exists
-     * @throws NullPointerException if the file is {@code null}
+     * @param file    the file to check, must not be {@code null}.
+     * @param seconds the maximum time in seconds to wait.
+     * @return true if file exists.
+     * @throws NullPointerException if the file is {@code null}.
      */
     public static boolean waitFor(final File file, final int seconds) {
         Objects.requireNonNull(file, PROTOCOL_FILE);
@@ -3203,13 +3211,13 @@ public class FileUtils {
     }
 
     /**
-     * Writes a CharSequence to a file creating the file if it does not exist using the virtual machine's {@link Charset#defaultCharset() default charset}.
+     * Writes a CharSequence to a file creating the file if it does not exist using the virtual machine's {@linkplain Charset#defaultCharset() default charset}.
      *
-     * @param file the file to write
-     * @param data the content to write to the file
-     * @throws IOException in case of an I/O error
+     * @param file the file to write.
+     * @param data the content to write to the file.
+     * @throws IOException in case of an I/O error.
      * @since 2.0
-     * @deprecated Use {@link #write(File, CharSequence, Charset)} instead (and specify the appropriate encoding)
+     * @deprecated Use {@link #write(File, CharSequence, Charset)} instead (and specify the appropriate encoding).
      */
     @Deprecated
     public static void write(final File file, final CharSequence data) throws IOException {
@@ -3217,14 +3225,14 @@ public class FileUtils {
     }
 
     /**
-     * Writes a CharSequence to a file creating the file if it does not exist using the virtual machine's {@link Charset#defaultCharset() default charset}.
+     * Writes a CharSequence to a file creating the file if it does not exist using the virtual machine's {@linkplain Charset#defaultCharset() default charset}.
      *
-     * @param file   the file to write
-     * @param data   the content to write to the file
-     * @param append if {@code true}, then the data will be added to the end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     * @param file   the file to write.
+     * @param data   the content to write to the file.
+     * @param append if {@code true}, then the data will be added to the end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.1
-     * @deprecated Use {@link #write(File, CharSequence, Charset, boolean)} instead (and specify the appropriate encoding)
+     * @deprecated Use {@link #write(File, CharSequence, Charset, boolean)} instead (and specify the appropriate encoding).
      */
     @Deprecated
     public static void write(final File file, final CharSequence data, final boolean append) throws IOException {
@@ -3234,10 +3242,10 @@ public class FileUtils {
     /**
      * Writes a CharSequence to a file creating the file if it does not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charset the name of the requested charset, {@code null} means platform default
-     * @throws IOException in case of an I/O error
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charset the name of the requested charset, {@code null} means platform default.
+     * @throws IOException in case of an I/O error.
      * @since 2.3
      */
     public static void write(final File file, final CharSequence data, final Charset charset) throws IOException {
@@ -3247,12 +3255,12 @@ public class FileUtils {
     /**
      * Writes a CharSequence to a file creating the file if it does not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charset the charset to use, {@code null} means platform default
-     * @param append   if {@code true}, then the data will be added to the
-     *                 end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charset the charset to use, {@code null} means platform default.
+     * @param append   if {@code true}, then the data will be added to the.
+     *                 end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.3
      */
     public static void write(final File file, final CharSequence data, final Charset charset, final boolean append) throws IOException {
@@ -3262,11 +3270,11 @@ public class FileUtils {
     /**
      * Writes a CharSequence to a file creating the file if it does not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charsetName the name of the requested charset, {@code null} means platform default
-     * @throws IOException                          in case of an I/O error
-     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
+     * @throws IOException                          in case of an I/O error.
+     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM.
      * @since 2.0
      */
     public static void write(final File file, final CharSequence data, final String charsetName) throws IOException {
@@ -3276,13 +3284,13 @@ public class FileUtils {
     /**
      * Writes a CharSequence to a file creating the file if it does not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charsetName the name of the requested charset, {@code null} means platform default
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
      * @param append   if {@code true}, then the data will be added to the
-     *                 end of the file rather than overwriting
-     * @throws IOException                 in case of an I/O error
-     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported by the VM
+     *                 end of the file rather than overwriting.
+     * @throws IOException                 in case of an I/O error.
+     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported by the VM.
      * @since 2.1
      */
     public static void write(final File file, final CharSequence data, final String charsetName, final boolean append) throws IOException {
@@ -3295,9 +3303,9 @@ public class FileUtils {
      * Writes a byte array to a file creating the file if it does not exist.
      * The parent directories of the file will be created if they do not exist.
      *
-     * @param file the file to write to
-     * @param data the content to write to the file
-     * @throws IOException in case of an I/O error
+     * @param file the file to write to.
+     * @param data the content to write to the file.
+     * @throws IOException in case of an I/O error.
      * @since 1.1
      */
     public static void writeByteArrayToFile(final File file, final byte[] data) throws IOException {
@@ -3307,11 +3315,11 @@ public class FileUtils {
     /**
      * Writes a byte array to a file creating the file if it does not exist.
      *
-     * @param file   the file to write to
-     * @param data   the content to write to the file
+     * @param file   the file to write to.
+     * @param data   the content to write to the file.
      * @param append if {@code true}, then bytes will be added to the
-     *               end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     *               end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.1
      */
     public static void writeByteArrayToFile(final File file, final byte[] data, final boolean append) throws IOException {
@@ -3323,11 +3331,11 @@ public class FileUtils {
      * at offset {@code off} to a file, creating the file if it does
      * not exist.
      *
-     * @param file the file to write to
-     * @param data the content to write to the file
-     * @param off  the start offset in the data
-     * @param len  the number of bytes to write
-     * @throws IOException in case of an I/O error
+     * @param file the file to write to.
+     * @param data the content to write to the file.
+     * @param off  the start offset in the data.
+     * @param len  the number of bytes to write.
+     * @throws IOException in case of an I/O error.
      * @since 2.5
      */
     public static void writeByteArrayToFile(final File file, final byte[] data, final int off, final int len) throws IOException {
@@ -3339,13 +3347,13 @@ public class FileUtils {
      * at offset {@code off} to a file, creating the file if it does
      * not exist.
      *
-     * @param file   the file to write to
-     * @param data   the content to write to the file
-     * @param off    the start offset in the data
-     * @param len    the number of bytes to write
+     * @param file   the file to write to.
+     * @param data   the content to write to the file.
+     * @param off    the start offset in the data.
+     * @param len    the number of bytes to write.
      * @param append if {@code true}, then bytes will be added to the
-     *               end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     *               end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.5
      */
     public static void writeByteArrayToFile(final File file, final byte[] data, final int off, final int len, final boolean append) throws IOException {
@@ -3359,9 +3367,9 @@ public class FileUtils {
      * the specified {@link File} line by line.
      * The default VM encoding and the default line ending will be used.
      *
-     * @param file  the file to write to
-     * @param lines the lines to write, {@code null} entries produce blank lines
-     * @throws IOException in case of an I/O error
+     * @param file  the file to write to.
+     * @param lines the lines to write, {@code null} entries produce blank lines.
+     * @throws IOException in case of an I/O error.
      * @since 1.3
      */
     public static void writeLines(final File file, final Collection<?> lines) throws IOException {
@@ -3373,11 +3381,11 @@ public class FileUtils {
      * the specified {@link File} line by line.
      * The default VM encoding and the default line ending will be used.
      *
-     * @param file   the file to write to
-     * @param lines  the lines to write, {@code null} entries produce blank lines
+     * @param file   the file to write to.
+     * @param lines  the lines to write, {@code null} entries produce blank lines.
      * @param append if {@code true}, then the lines will be added to the
-     *               end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     *               end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.1
      */
     public static void writeLines(final File file, final Collection<?> lines, final boolean append) throws IOException {
@@ -3389,10 +3397,10 @@ public class FileUtils {
      * the specified {@link File} line by line.
      * The default VM encoding and the specified line ending will be used.
      *
-     * @param file       the file to write to
-     * @param lines      the lines to write, {@code null} entries produce blank lines
-     * @param lineEnding the line separator to use, {@code null} is system default
-     * @throws IOException in case of an I/O error
+     * @param file       the file to write to.
+     * @param lines      the lines to write, {@code null} entries produce blank lines.
+     * @param lineEnding the line separator to use, {@code null} is system default.
+     * @throws IOException in case of an I/O error.
      * @since 1.3
      */
     public static void writeLines(final File file, final Collection<?> lines, final String lineEnding) throws IOException {
@@ -3404,12 +3412,12 @@ public class FileUtils {
      * the specified {@link File} line by line.
      * The default VM encoding and the specified line ending will be used.
      *
-     * @param file       the file to write to
-     * @param lines      the lines to write, {@code null} entries produce blank lines
-     * @param lineEnding the line separator to use, {@code null} is system default
+     * @param file       the file to write to.
+     * @param lines      the lines to write, {@code null} entries produce blank lines.
+     * @param lineEnding the line separator to use, {@code null} is system default.
      * @param append     if {@code true}, then the lines will be added to the
-     *                   end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     *                   end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.1
      */
     public static void writeLines(final File file, final Collection<?> lines, final String lineEnding, final boolean append) throws IOException {
@@ -3422,11 +3430,11 @@ public class FileUtils {
      * The specified character encoding and the default line ending will be used.
      * The parent directories of the file will be created if they do not exist.
      *
-     * @param file     the file to write to
-     * @param charsetName the name of the requested charset, {@code null} means platform default
-     * @param lines    the lines to write, {@code null} entries produce blank lines
-     * @throws IOException                          in case of an I/O error
-     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM
+     * @param file     the file to write to.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
+     * @param lines    the lines to write, {@code null} entries produce blank lines.
+     * @throws IOException                          in case of an I/O error.
+     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM.
      * @since 1.1
      */
     public static void writeLines(final File file, final String charsetName, final Collection<?> lines) throws IOException {
@@ -3438,13 +3446,13 @@ public class FileUtils {
      * the specified {@link File} line by line, optionally appending.
      * The specified character encoding and the default line ending will be used.
      *
-     * @param file     the file to write to
-     * @param charsetName the name of the requested charset, {@code null} means platform default
-     * @param lines    the lines to write, {@code null} entries produce blank lines
+     * @param file     the file to write to.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
+     * @param lines    the lines to write, {@code null} entries produce blank lines.
      * @param append   if {@code true}, then the lines will be added to the
-     *                 end of the file rather than overwriting
-     * @throws IOException                          in case of an I/O error
-     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM
+     *                 end of the file rather than overwriting.
+     * @throws IOException                          in case of an I/O error.
+     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM.
      * @since 2.1
      */
     public static void writeLines(final File file, final String charsetName, final Collection<?> lines, final boolean append) throws IOException {
@@ -3457,12 +3465,12 @@ public class FileUtils {
      * The specified character encoding and the line ending will be used.
      * The parent directories of the file will be created if they do not exist.
      *
-     * @param file       the file to write to
-     * @param charsetName   the name of the requested charset, {@code null} means platform default
-     * @param lines      the lines to write, {@code null} entries produce blank lines
-     * @param lineEnding the line separator to use, {@code null} is system default
-     * @throws IOException                          in case of an I/O error
-     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM
+     * @param file       the file to write to.
+     * @param charsetName   the name of the requested charset, {@code null} means platform default.
+     * @param lines      the lines to write, {@code null} entries produce blank lines.
+     * @param lineEnding the line separator to use, {@code null} is system default.
+     * @throws IOException                          in case of an I/O error.
+     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM.
      * @since 1.1
      */
     public static void writeLines(final File file, final String charsetName, final Collection<?> lines, final String lineEnding) throws IOException {
@@ -3474,14 +3482,14 @@ public class FileUtils {
      * the specified {@link File} line by line.
      * The specified character encoding and the line ending will be used.
      *
-     * @param file       the file to write to
-     * @param charsetName   the name of the requested charset, {@code null} means platform default
-     * @param lines      the lines to write, {@code null} entries produce blank lines
-     * @param lineEnding the line separator to use, {@code null} is system default
+     * @param file       the file to write to.
+     * @param charsetName   the name of the requested charset, {@code null} means platform default.
+     * @param lines      the lines to write, {@code null} entries produce blank lines.
+     * @param lineEnding the line separator to use, {@code null} is system default.
      * @param append     if {@code true}, then the lines will be added to the
-     *                   end of the file rather than overwriting
-     * @throws IOException                          in case of an I/O error
-     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM
+     *                   end of the file rather than overwriting.
+     * @throws IOException                          in case of an I/O error.
+     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM.
      * @since 2.1
      */
     public static void writeLines(final File file, final String charsetName, final Collection<?> lines, final String lineEnding, final boolean append)
@@ -3492,12 +3500,12 @@ public class FileUtils {
     }
 
     /**
-     * Writes a String to a file creating the file if it does not exist using the virtual machine's {@link Charset#defaultCharset() default charset}.
+     * Writes a String to a file creating the file if it does not exist using the virtual machine's {@linkplain Charset#defaultCharset() default charset}.
      *
-     * @param file the file to write
-     * @param data the content to write to the file
-     * @throws IOException in case of an I/O error
-     * @deprecated Use {@link #writeStringToFile(File, String, Charset)} instead (and specify the appropriate encoding)
+     * @param file the file to write.
+     * @param data the content to write to the file.
+     * @throws IOException in case of an I/O error.
+     * @deprecated Use {@link #writeStringToFile(File, String, Charset)} instead (and specify the appropriate encoding).
      */
     @Deprecated
     public static void writeStringToFile(final File file, final String data) throws IOException {
@@ -3505,14 +3513,14 @@ public class FileUtils {
     }
 
     /**
-     * Writes a String to a file creating the file if it does not exist using the virtual machine's {@link Charset#defaultCharset() default charset}.
+     * Writes a String to a file creating the file if it does not exist using the virtual machine's {@linkplain Charset#defaultCharset() default charset}.
      *
-     * @param file   the file to write
-     * @param data   the content to write to the file
-     * @param append if {@code true}, then the String will be added to the end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     * @param file   the file to write.
+     * @param data   the content to write to the file.
+     * @param append if {@code true}, then the String will be added to the end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.1
-     * @deprecated Use {@link #writeStringToFile(File, String, Charset, boolean)} instead (and specify the appropriate encoding)
+     * @deprecated Use {@link #writeStringToFile(File, String, Charset, boolean)} instead (and specify the appropriate encoding).
      */
     @Deprecated
     public static void writeStringToFile(final File file, final String data, final boolean append) throws IOException {
@@ -3523,11 +3531,11 @@ public class FileUtils {
      * Writes a String to a file creating the file if it does not exist.
      * The parent directories of the file will be created if they do not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charset the charset to use, {@code null} means platform default
-     * @throws IOException                          in case of an I/O error
-     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charset the charset to use, {@code null} means platform default.
+     * @throws IOException                          in case of an I/O error.
+     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM.
      * @since 2.4
      */
     public static void writeStringToFile(final File file, final String data, final Charset charset) throws IOException {
@@ -3538,12 +3546,12 @@ public class FileUtils {
      * Writes a String to a file, creating the file if it does not exist.
      * The parent directories of the file are created if they do not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charset the charset to use, {@code null} means platform default
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charset the charset to use, {@code null} means platform default.
      * @param append   if {@code true}, then the String will be added to the
-     *                 end of the file rather than overwriting
-     * @throws IOException in case of an I/O error
+     *                 end of the file rather than overwriting.
+     * @throws IOException in case of an I/O error.
      * @since 2.3
      */
     public static void writeStringToFile(final File file, final String data, final Charset charset, final boolean append) throws IOException {
@@ -3556,11 +3564,11 @@ public class FileUtils {
      * Writes a String to a file, creating the file if it does not exist.
      * The parent directories of the file are created if they do not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charsetName the name of the requested charset, {@code null} means platform default
-     * @throws IOException                          in case of an I/O error
-     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
+     * @throws IOException                          in case of an I/O error.
+     * @throws java.io.UnsupportedEncodingException if the encoding is not supported by the VM.
      */
     public static void writeStringToFile(final File file, final String data, final String charsetName) throws IOException {
         writeStringToFile(file, data, charsetName, false);
@@ -3570,13 +3578,13 @@ public class FileUtils {
      * Writes a String to a file, creating the file if it does not exist.
      * The parent directories of the file are created if they do not exist.
      *
-     * @param file     the file to write
-     * @param data     the content to write to the file
-     * @param charsetName the name of the requested charset, {@code null} means platform default
+     * @param file     the file to write.
+     * @param data     the content to write to the file.
+     * @param charsetName the name of the requested charset, {@code null} means platform default.
      * @param append   if {@code true}, then the String will be added to the
-     *                 end of the file rather than overwriting
-     * @throws IOException                 in case of an I/O error
-     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported by the VM
+     *                 end of the file rather than overwriting.
+     * @throws IOException                 in case of an I/O error.
+     * @throws java.nio.charset.UnsupportedCharsetException if the encoding is not supported by the VM.
      * @since 2.1
      */
     public static void writeStringToFile(final File file, final String data, final String charsetName, final boolean append) throws IOException {

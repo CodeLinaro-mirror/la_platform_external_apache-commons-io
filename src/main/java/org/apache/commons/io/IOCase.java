@@ -21,7 +21,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * Enumeration of IO case sensitivity.
+ * Enumerates IO case sensitivity types.
  * <p>
  * Different filing systems have different rules for case-sensitivity.
  * Windows is case-insensitive, Unix is case-sensitive.
@@ -72,9 +72,9 @@ public enum IOCase {
     /**
      * Looks up an IOCase by name.
      *
-     * @param name  the name to find
-     * @return the IOCase object
-     * @throws IllegalArgumentException if the name is invalid
+     * @param name  the name to find.
+     * @return the IOCase object.
+     * @throws IllegalArgumentException if the name is invalid.
      */
     public static IOCase forName(final String name) {
         return Stream.of(values()).filter(ioCase -> ioCase.getName().equals(name)).findFirst()
@@ -95,7 +95,7 @@ public enum IOCase {
     /**
      * Returns the given value if not-null, the defaultValue if null.
      *
-     * @param value the value to test.
+     * @param value the value to test, may be null.
      * @param defaultValue the default value.
      * @return the given value if not-null, the defaultValue if null.
      * @since 2.12.0
@@ -236,7 +236,7 @@ public enum IOCase {
     /**
      * Gets the name of the constant.
      *
-     * @return the name of the constant
+     * @return the name of the constant.
      */
     public String getName() {
         return name;

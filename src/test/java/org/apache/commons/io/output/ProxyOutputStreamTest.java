@@ -30,67 +30,181 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests {@link CloseShieldOutputStream}.
+ * Tests {@link ProxyOutputStream}.
  */
 class ProxyOutputStreamTest {
 
-    private ByteArrayOutputStream original;
+    private ByteArrayOutputStream target;
 
     private ProxyOutputStream proxied;
 
-    private final AtomicBoolean hit = new AtomicBoolean();
+    private final AtomicBoolean hitArray = new AtomicBoolean();
+    private final AtomicBoolean hitArrayAt = new AtomicBoolean();
+    private final AtomicBoolean hitInt = new AtomicBoolean();
 
     @BeforeEach
     public void setUp() {
-        original = new ByteArrayOutputStream() {
+        target = new ByteArrayOutputStream() {
 
             @Override
             public void write(final byte[] ba) {
-                hit.set(true);
+                hitArray.set(true);
                 super.write(ba);
+            }
+
+            @Override
+            public void write(final byte[] b, final int off, final int len) {
+                hitArrayAt.set(true);
+                super.write(b, off, len);
             }
 
             @Override
             public synchronized void write(final int ba) {
-                hit.set(true);
+                hitInt.set(true);
                 super.write(ba);
             }
         };
-        proxied = new ProxyOutputStream(original);
+        proxied = new ProxyOutputStream(target);
     }
 
     @Test
     void testBuilder() throws Exception {
-        assertSame(original, new ProxyOutputStream.Builder().setOutputStream(original).get().unwrap());
+        assertSame(target, new ProxyOutputStream.Builder().setOutputStream(target).get().unwrap());
     }
 
-    @SuppressWarnings("resource")
     @Test
     void testSetReference() throws Exception {
-        assertFalse(hit.get());
+        assertFalse(hitArray.get());
         proxied.setReference(new ByteArrayOutputStream());
         proxied.write('y');
-        assertFalse(hit.get());
-        assertEquals(0, original.size());
-        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY, original.toByteArray());
+        assertFalse(hitArray.get());
+        assertEquals(0, target.size());
+        assertArrayEquals(ArrayUtils.EMPTY_BYTE_ARRAY, target.toByteArray());
     }
 
     @Test
-    void testWrite() throws Exception {
-        assertFalse(hit.get());
+    void testUnrwap() throws Exception {
+        assertSame(target, proxied.unwrap());
+    }
+
+    @Test
+    void testWriteByteArray() throws Exception {
+        assertFalse(hitArray.get());
+        proxied.write(new byte[] { 'y', 'z' });
+        assertTrue(hitArray.get());
+        assertEquals(2, target.size());
+        assertArrayEquals(new byte[] { 'y', 'z' }, target.toByteArray());
+    }
+
+    @Test
+    void testWriteByteArrayAt() throws Exception {
+        assertFalse(hitArrayAt.get());
+        proxied.write(new byte[] { 'y', 'z' }, 1, 1);
+        assertTrue(hitArrayAt.get());
+        assertEquals(1, target.size());
+        assertArrayEquals(new byte[] { 'z' }, target.toByteArray());
+    }
+
+    @Test
+    void testWriteByteArrayAtRepeat() throws Exception {
+        // repeat -1
+        proxied.writeRepeat(new byte[] { 'y', 'z' }, 1, 1, 0);
+        assertFalse(hitArrayAt.get());
+        hitArray.set(false);
+        assertEquals(0, target.size());
+        assertArrayEquals(new byte[] {}, target.toByteArray());
+        // repeat 0
+        proxied.writeRepeat(new byte[] { 'y', 'z' }, 1, 1, 0);
+        assertFalse(hitArrayAt.get());
+        hitArray.set(false);
+        assertEquals(0, target.size());
+        assertArrayEquals(new byte[] {}, target.toByteArray());
+        // repeat 1
+        proxied.writeRepeat(new byte[] { 'y', 'z' }, 1, 1, 1);
+        assertTrue(hitArrayAt.get());
+        hitArray.set(false);
+        assertEquals(1, target.size());
+        assertArrayEquals(new byte[] { 'z' }, target.toByteArray());
+        // repeat 2
+        proxied.writeRepeat(new byte[] { 'y', 'x' }, 1, 1, 2);
+        assertTrue(hitArrayAt.get());
+        assertEquals(3, target.size());
+        assertArrayEquals(new byte[] { 'z', 'x', 'x' }, target.toByteArray());
+    }
+
+    @Test
+    void testWriteByteArrayRepeat() throws Exception {
+        // repeat -1
+        proxied.writeRepeat(new byte[] { 'y', 'z' }, -1);
+        assertFalse(hitArray.get());
+        hitArray.set(false);
+        assertEquals(0, target.size());
+        assertArrayEquals(new byte[] {}, target.toByteArray());
+        // repeat 0
+        proxied.writeRepeat(new byte[] { 'y', 'z' }, 0);
+        assertFalse(hitArray.get());
+        hitArray.set(false);
+        assertEquals(0, target.size());
+        assertArrayEquals(new byte[] {}, target.toByteArray());
+        // repeat 1
+        proxied.writeRepeat(new byte[] { 'y', 'z' }, 1);
+        assertTrue(hitArray.get());
+        hitArray.set(false);
+        assertEquals(2, target.size());
+        assertArrayEquals(new byte[] { 'y', 'z' }, target.toByteArray());
+        // repeat 2
+        proxied.writeRepeat(new byte[] { 'y', 'z' }, 2);
+        assertTrue(hitArray.get());
+        assertEquals(6, target.size());
+        assertArrayEquals(new byte[] { 'y', 'z', 'y', 'z' , 'y', 'z' }, target.toByteArray());
+    }
+
+    @Test
+    void testWriteInt() throws Exception {
+        assertFalse(hitInt.get());
         proxied.write('y');
-        assertTrue(hit.get());
-        assertEquals(1, original.size());
-        assertEquals('y', original.toByteArray()[0]);
+        assertTrue(hitInt.get());
+        assertEquals(1, target.size());
+        assertEquals('y', target.toByteArray()[0]);
+    }
+
+    @Test
+    void testWriteIntRepeat() throws Exception {
+        // repeat -1
+        assertFalse(hitInt.get());
+        proxied.writeRepeat('y', -1);
+        assertFalse(hitInt.get());
+        assertEquals(0, target.size());
+        assertArrayEquals(new byte[] {}, target.toByteArray());
+        // repeat 0
+        assertFalse(hitInt.get());
+        proxied.writeRepeat('y', 0);
+        assertFalse(hitInt.get());
+        assertEquals(0, target.size());
+        assertArrayEquals(new byte[] {}, target.toByteArray());
+        // repeat 1
+        assertFalse(hitInt.get());
+        proxied.writeRepeat('y', 1);
+        assertTrue(hitInt.get());
+        hitInt.set(false);
+        assertEquals(1, target.size());
+        assertArrayEquals(new byte[] { 'y' }, target.toByteArray());
+        // repeat 2
+        assertFalse(hitInt.get());
+        proxied.writeRepeat('z', 2);
+        assertTrue(hitInt.get());
+        hitInt.set(false);
+        assertEquals(3, target.size());
+        assertArrayEquals(new byte[] { 'y', 'z', 'z' }, target.toByteArray());
     }
 
     @Test
     void testWriteNullArrayProxiesToUnderlying() throws Exception {
-        assertFalse(hit.get());
+        assertFalse(hitArray.get());
         final byte[] ba = null;
-        assertThrows(NullPointerException.class, () -> original.write(ba));
-        assertTrue(hit.get());
+        assertThrows(NullPointerException.class, () -> target.write(ba));
+        assertTrue(hitArray.get());
         assertThrows(NullPointerException.class, () -> proxied.write(ba));
-        assertTrue(hit.get());
+        assertTrue(hitArray.get());
     }
 }

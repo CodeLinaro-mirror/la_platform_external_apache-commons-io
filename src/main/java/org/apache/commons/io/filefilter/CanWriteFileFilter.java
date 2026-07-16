@@ -24,7 +24,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 
 /**
- * This filter accepts {@link File}s that can be written to.
+ * This filter accepts {@link File}s that are writable.
  * <p>
  * Example, showing how to print out a list of the current directory's <em>writable</em> files:
  * </p>
@@ -54,6 +54,7 @@ import java.nio.file.attribute.BasicFileAttributes;
  * <em>Serialization is deprecated and will be removed in 3.0.</em>
  * </p>
  *
+ * @see Files#isWritable(Path)
  * @since 1.3
  */
 public class CanWriteFileFilter extends AbstractFileFilter implements Serializable {
@@ -75,7 +76,7 @@ public class CanWriteFileFilter extends AbstractFileFilter implements Serializab
     /**
      * Tests to see if the file can be written to.
      *
-     * @param file the File to check
+     * @param file the File to check.
      * @return {@code true} if the file can be written to, otherwise {@code false}.
      */
     @Override
@@ -86,7 +87,7 @@ public class CanWriteFileFilter extends AbstractFileFilter implements Serializab
     /**
      * Tests to see if the file can be written to.
      *
-     * @param file the File to check
+     * @param file the File to check.
      * @param attributes the path's basic attributes (may be null).
      * @return {@code true} if the file can be written to, otherwise {@code false}.
      * @since 2.9.0

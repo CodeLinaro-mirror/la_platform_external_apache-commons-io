@@ -91,10 +91,7 @@ public final class FileChannels {
                 Thread.yield();
                 continue;
             }
-            if (c1NumRead != c2NumRead) {
-                return false;
-            }
-            if (!c1Buffer.equals(c2Buffer)) {
+            if (c1NumRead != c2NumRead || !c1Buffer.equals(c2Buffer)) {
                 return false;
             }
         }
@@ -135,7 +132,7 @@ public final class FileChannels {
      *
      * @param channel The source channel.
      * @param dst     The buffer into which bytes are to be transferred.
-     * @return The number of bytes read, <em>never</em> zero, or {@code -1} if the channel has reached end-of-stream
+     * @return The number of bytes read, <em>never</em> zero, or {@code -1} if the channel has reached end-of-stream.
      * @throws IOException              If some other I/O error occurs.
      * @throws IllegalArgumentException If there is room in the given buffer.
      */

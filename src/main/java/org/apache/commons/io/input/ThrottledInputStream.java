@@ -128,9 +128,9 @@ public final class ThrottledInputStream extends CountingInputStream {
          * To test idle timeouts for example, use 1 byte per minute, 1 byte per 30 seconds, and so on.
          * </p>
          *
-         * @param value the maximum bytes
+         * @param value the maximum bytes.
          * @param chronoUnit a duration scale goal.
-         * @return this instance.
+         * @return {@code this} instance.
          * @throws IllegalArgumentException Thrown if maxBytesPerSecond &lt;= 0.
          * @since 2.19.0
          */
@@ -151,9 +151,9 @@ public final class ThrottledInputStream extends CountingInputStream {
          * To test idle timeouts for example, use 1 byte per minute, 1 byte per 30 seconds, and so on.
          * </p>
          *
-         * @param value the maximum bytes
+         * @param value the maximum bytes.
          * @param duration a duration goal.
-         * @return this instance.
+         * @return {@code this} instance.
          * @throws IllegalArgumentException Thrown if maxBytesPerSecond &lt;= 0.
          */
         // Consider making public in the future
@@ -166,7 +166,7 @@ public final class ThrottledInputStream extends CountingInputStream {
          * Sets the maximum bytes per second.
          *
          * @param maxBytesPerSecond the maximum bytes per second.
-         * @return this instance.
+         * @return {@code this} instance.
          * @throws IllegalArgumentException Thrown if maxBytesPerSecond &lt;= 0.
          */
         private Builder setMaxBytesPerSecond(final double maxBytesPerSecond) {
@@ -245,21 +245,38 @@ public final class ThrottledInputStream extends CountingInputStream {
         return getByteCount() / elapsedSeconds;
     }
 
-    // package private for testing.
+    /**
+     * Gets the maximum bytes per second.
+     * <p>
+     * Package private for testing.
+     * </p>
+     *
+     * @return The maximum bytes per second.
+     */
     double getMaxBytesPerSecond() {
         return maxBytesPerSecond;
     }
 
-    private long getSleepMillis() {
+    /**
+     * Gets the number of milliseconds to sleep to match to the maximum bytes per second.
+     * <p>
+     * Package private for testing.
+     * </p>
+     *
+     * @return the number of milliseconds to sleep to match to the maximum bytes per second.
+     */
+    long getSleepMillis() {
         return toSleepMillis(getByteCount(), System.currentTimeMillis() - startTime, maxBytesPerSecond);
     }
 
     /**
      * Gets the total duration spent in sleep.
+     * <p>
+     * Package private for testing
+     * </p>
      *
      * @return Duration spent in sleep.
      */
-    // package private for testing
     Duration getTotalSleepDuration() {
         return totalSleepDuration;
     }
@@ -271,7 +288,8 @@ public final class ThrottledInputStream extends CountingInputStream {
             try {
                 TimeUnit.MILLISECONDS.sleep(sleepMillis);
             } catch (final InterruptedException e) {
-                throw new InterruptedIOException("Thread aborted");
+                Thread.currentThread().interrupt();
+                throw Input.toInterruptedIOException(e);
             }
         }
     }

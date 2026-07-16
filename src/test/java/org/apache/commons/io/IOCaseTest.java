@@ -18,6 +18,7 @@ package org.apache.commons.io;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,6 +30,8 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.Arrays;
 
+import org.apache.commons.io.IOUtils.ScratchBytes;
+import org.apache.commons.io.IOUtils.ScratchChars;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -296,34 +299,49 @@ class IOCaseTest {
 
     @Test
     void test_getScratchByteArray() {
-        final byte[] array = IOUtils.getScratchByteArray();
-        assert0(array);
-        Arrays.fill(array, (byte) 1);
-        assert0(IOUtils.getScratchCharArray());
-    }
-
-    @Test
-    void test_getScratchByteArrayWriteOnly() {
-        final byte[] array = IOUtils.getScratchByteArrayWriteOnly();
-        assert0(array);
-        Arrays.fill(array, (byte) 1);
-        assert0(IOUtils.getScratchCharArray());
+        final byte[] array;
+        try (ScratchBytes scratch = IOUtils.ScratchBytes.get()) {
+            array = scratch.array();
+            assert0(array);
+            Arrays.fill(array, (byte) 1);
+            // Get another array, while the first is still in use
+            // The test doesn't need the try here but that's the pattern.
+            try (ScratchBytes scratch2 = IOUtils.ScratchBytes.get()) {
+                assertNotSame(scratch, scratch2);
+                final byte[] array2 = scratch2.array();
+                assert0(array2);
+                assertNotSame(array, array2);
+            }
+        }
+        // The first array should be reset and reusable
+        try (ScratchBytes scratch = IOUtils.ScratchBytes.get()) {
+            final byte[] array3 = scratch.array();
+            assert0(array3);
+            assertSame(array, array3);
+        }
     }
 
     @Test
     void test_getScratchCharArray() {
-        final char[] array = IOUtils.getScratchCharArray();
-        assert0(array);
-        Arrays.fill(array, (char) 1);
-        assert0(IOUtils.getScratchCharArray());
-    }
-
-    @Test
-    void test_getScratchCharArrayWriteOnly() {
-        final char[] array = IOUtils.getScratchCharArrayWriteOnly();
-        assert0(array);
-        Arrays.fill(array, (char) 1);
-        assert0(IOUtils.getScratchCharArray());
+        final char[] array;
+        try (ScratchChars scratch = IOUtils.ScratchChars.get()) {
+            array = scratch.array();
+            assert0(array);
+            Arrays.fill(array, (char) 1);
+            // Get another array, while the first is still in use
+            // The test doesn't need the try here but that's the pattern.
+            try (ScratchChars scratch2 = IOUtils.ScratchChars.get()) {
+                final char[] array2 = scratch2.array();
+                assert0(array2);
+                assertNotSame(array, array2);
+            }
+        }
+        // The first array should be reset and reusable
+        try (ScratchChars scratch = IOUtils.ScratchChars.get()) {
+            final char[] array3 = scratch.array();
+            assert0(array3);
+            assertSame(array, array3);
+        }
     }
 
     @Test

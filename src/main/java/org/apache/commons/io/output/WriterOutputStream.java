@@ -143,14 +143,14 @@ public class WriterOutputStream extends OutputStream {
         @Override
         public Builder setCharset(final Charset charset) {
             super.setCharset(charset);
-            this.charsetDecoder = getCharset().newDecoder();
+            this.charsetDecoder = newDecoder(getCharset());
             return this;
         }
 
         @Override
         public Builder setCharset(final String charset) {
             super.setCharset(charset);
-            this.charsetDecoder = getCharset().newDecoder();
+            this.charsetDecoder = newDecoder(getCharset());
             return this;
         }
 
@@ -198,18 +198,18 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Checks if the JDK in use properly supports the given charset.
      *
-     * @param charset the charset to check the support for
+     * @param charset the charset to check the support for.
      */
     private static void checkIbmJdkWithBrokenUTF16(final Charset charset) {
         if (!StandardCharsets.UTF_16.name().equals(charset.name())) {
             return;
         }
-        final String TEST_STRING_2 = "v\u00e9s";
-        final byte[] bytes = TEST_STRING_2.getBytes(charset);
+        final String testString = "v\u00e9s";
+        final byte[] bytes = testString.getBytes(charset);
 
         final CharsetDecoder charsetDecoder2 = charset.newDecoder();
         final ByteBuffer bb2 = ByteBuffer.allocate(16);
-        final CharBuffer cb2 = CharBuffer.allocate(TEST_STRING_2.length());
+        final CharBuffer cb2 = CharBuffer.allocate(testString.length());
         final int len = bytes.length;
         for (int i = 0; i < len; i++) {
             bb2.put(bytes[i]);
@@ -223,14 +223,24 @@ public class WriterOutputStream extends OutputStream {
             bb2.compact();
         }
         cb2.rewind();
-        if (!TEST_STRING_2.equals(cb2.toString())) {
+        if (!testString.equals(cb2.toString())) {
             throw new UnsupportedOperationException("UTF-16 requested when running on an IBM JDK with broken UTF-16 support. "
                     + "Please find a JDK that supports UTF-16 if you intend to use UF-16 with WriterOutputStream");
         }
 
     }
 
+    private static CharsetDecoder newDecoder(final Charset charset) {
+        // @formatter:off
+        return Charsets.toCharset(charset).newDecoder()
+            .onMalformedInput(CodingErrorAction.REPLACE)
+            .onUnmappableCharacter(CodingErrorAction.REPLACE)
+            .replaceWith("?");
+        // @formatter:on
+    }
+
     private final Writer writer;
+
     private final CharsetDecoder decoder;
 
     private final boolean writeImmediately;
@@ -251,12 +261,12 @@ public class WriterOutputStream extends OutputStream {
     }
 
     /**
-     * Constructs a new {@link WriterOutputStream} that uses the virtual machine's {@link Charset#defaultCharset() default charset} and with a default output
-     * buffer size of {@value #BUFFER_SIZE} characters. The output buffer will only be flushed when it overflows or when {@link #flush()} or {@link #close()} is
-     * called.
+     * Constructs a new {@link WriterOutputStream} that uses the virtual machine's {@linkplain Charset#defaultCharset() default charset} and with a default
+     * output buffer size of {@value #BUFFER_SIZE} characters. The output buffer will only be flushed when it overflows or when {@link #flush()} or
+     * {@link #close()} is called.
      *
-     * @param writer the target {@link Writer}
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @param writer the target {@link Writer}.
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public WriterOutputStream(final Writer writer) {
@@ -267,9 +277,9 @@ public class WriterOutputStream extends OutputStream {
      * Constructs a new {@link WriterOutputStream} with a default output buffer size of {@value #BUFFER_SIZE} characters. The output buffer will only be flushed
      * when it overflows or when {@link #flush()} or {@link #close()} is called.
      *
-     * @param writer  the target {@link Writer}
-     * @param charset the charset encoding
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @param writer  the target {@link Writer}.
+     * @param charset the charset encoding.
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public WriterOutputStream(final Writer writer, final Charset charset) {
@@ -279,35 +289,27 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Constructs a new {@link WriterOutputStream}.
      *
-     * @param writer           the target {@link Writer}
-     * @param charset          the charset encoding
-     * @param bufferSize       the size of the output buffer in number of characters
+     * @param writer           the target {@link Writer}.
+     * @param charset          the charset encoding.
+     * @param bufferSize       the size of the output buffer in number of characters.
      * @param writeImmediately If {@code true} the output buffer will be flushed after each write operation, meaning all available data will be written to the
      *                         underlying {@link Writer} immediately. If {@code false}, the output buffer will only be flushed when it overflows or when
      *                         {@link #flush()} or {@link #close()} is called.
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public WriterOutputStream(final Writer writer, final Charset charset, final int bufferSize, final boolean writeImmediately) {
-        // @formatter:off
-        this(writer,
-            Charsets.toCharset(charset).newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPLACE)
-                    .onUnmappableCharacter(CodingErrorAction.REPLACE)
-                    .replaceWith("?"),
-             bufferSize,
-             writeImmediately);
-        // @formatter:on
+        this(writer, newDecoder(charset), bufferSize, writeImmediately);
     }
 
     /**
      * Constructs a new {@link WriterOutputStream} with a default output buffer size of {@value #BUFFER_SIZE} characters. The output buffer will only be flushed
      * when it overflows or when {@link #flush()} or {@link #close()} is called.
      *
-     * @param writer  the target {@link Writer}
-     * @param decoder the charset decoder
+     * @param writer  the target {@link Writer}.
+     * @param decoder the charset decoder.
      * @since 2.1
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public WriterOutputStream(final Writer writer, final CharsetDecoder decoder) {
@@ -317,14 +319,14 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Constructs a new {@link WriterOutputStream}.
      *
-     * @param writer           the target {@link Writer}
-     * @param decoder          the charset decoder
-     * @param bufferSize       the size of the output buffer in number of characters
+     * @param writer           the target {@link Writer}.
+     * @param decoder          the charset decoder.
+     * @param bufferSize       the size of the output buffer in number of characters.
      * @param writeImmediately If {@code true} the output buffer will be flushed after each write operation, meaning all available data will be written to the
      *                         underlying {@link Writer} immediately. If {@code false}, the output buffer will only be flushed when it overflows or when
      *                         {@link #flush()} or {@link #close()} is called.
      * @since 2.1
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public WriterOutputStream(final Writer writer, final CharsetDecoder decoder, final int bufferSize, final boolean writeImmediately) {
@@ -339,9 +341,9 @@ public class WriterOutputStream extends OutputStream {
      * Constructs a new {@link WriterOutputStream} with a default output buffer size of {@value #BUFFER_SIZE} characters. The output buffer will only be flushed
      * when it overflows or when {@link #flush()} or {@link #close()} is called.
      *
-     * @param writer      the target {@link Writer}
-     * @param charsetName the name of the charset encoding
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @param writer      the target {@link Writer}.
+     * @param charsetName the name of the charset encoding.
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public WriterOutputStream(final Writer writer, final String charsetName) {
@@ -351,13 +353,13 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Constructs a new {@link WriterOutputStream}.
      *
-     * @param writer           the target {@link Writer}
-     * @param charsetName      the name of the charset encoding
-     * @param bufferSize       the size of the output buffer in number of characters
+     * @param writer           the target {@link Writer}.
+     * @param charsetName      the name of the charset encoding.
+     * @param bufferSize       the size of the output buffer in number of characters.
      * @param writeImmediately If {@code true} the output buffer will be flushed after each write operation, meaning all available data will be written to the
      *                         underlying {@link Writer} immediately. If {@code false}, the output buffer will only be flushed when it overflows or when
      *                         {@link #flush()} or {@link #close()} is called.
-     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}
+     * @deprecated Use {@link #builder()}, {@link Builder}, and {@link Builder#get()}.
      */
     @Deprecated
     public WriterOutputStream(final Writer writer, final String charsetName, final int bufferSize, final boolean writeImmediately) {
@@ -404,7 +406,7 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Decode the contents of the input ByteBuffer into a CharBuffer.
      *
-     * @param endOfInput indicates end of input
+     * @param endOfInput indicates end of input.
      * @throws IOException if an I/O error occurs.
      */
     private void processInput(final boolean endOfInput) throws IOException {
@@ -430,7 +432,8 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Writes bytes from the specified byte array to the stream.
      *
-     * @param b the byte array containing the bytes to write
+     * @param b the byte array containing the bytes to write.
+     * @throws NullPointerException if the byte array is {@code null}.
      * @throws IOException if an I/O error occurs.
      */
     @Override
@@ -441,13 +444,16 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Writes bytes from the specified byte array to the stream.
      *
-     * @param b   the byte array containing the bytes to write
-     * @param off the start offset in the byte array
-     * @param len the number of bytes to write
+     * @param b   the byte array containing the bytes to write.
+     * @param off the start offset in the byte array.
+     * @param len the number of bytes to write.
+     * @throws NullPointerException      if the byte array is {@code null}.
+     * @throws IndexOutOfBoundsException if {@code off} or {@code len} are negative, or if {@code off + len} is greater than {@code b.length}.
      * @throws IOException if an I/O error occurs.
      */
     @Override
     public void write(final byte[] b, int off, int len) throws IOException {
+        IOUtils.checkFromIndexSize(b, off, len);
         while (len > 0) {
             final int c = Math.min(len, decoderIn.remaining());
             decoderIn.put(b, off, c);
@@ -463,7 +469,7 @@ public class WriterOutputStream extends OutputStream {
     /**
      * Writes a single byte to the stream.
      *
-     * @param b the byte to write
+     * @param b the byte to write.
      * @throws IOException if an I/O error occurs.
      */
     @Override

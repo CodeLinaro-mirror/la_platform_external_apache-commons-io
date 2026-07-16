@@ -52,7 +52,7 @@ final class ThreadMonitor implements Runnable {
     /**
      * Starts monitoring the specified thread.
      *
-     * @param thread The thread to monitor
+     * @param thread The thread to monitor.
      * @param timeout The timeout amount. or no timeout if the value is zero or less.
      * @return The monitor thread or {@code null} if the timeout amount is not greater than zero.
      */
@@ -60,7 +60,7 @@ final class ThreadMonitor implements Runnable {
         if (timeout.isZero() || timeout.isNegative()) {
             return null;
         }
-        final Thread monitor = new Thread(new ThreadMonitor(thread, timeout), ThreadMonitor.class.getSimpleName());
+        final Thread monitor = new Thread(new ThreadMonitor(thread, timeout), "commons-io-ThreadMonitor");
         monitor.setDaemon(true);
         monitor.start();
         return monitor;
@@ -104,6 +104,7 @@ final class ThreadMonitor implements Runnable {
             thread.interrupt();
         } catch (final InterruptedException ignored) {
             // timeout not reached
+            Thread.currentThread().interrupt();
         }
     }
 }
